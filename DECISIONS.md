@@ -40,6 +40,10 @@ The human asked to defer running the cloud profile RLS test so implementation ca
 
 The responsive dashboard E2E test is skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
 
+## 2026-12-18 - Username claims and profile autosave
+
+Availability checks are advisory; the profile table's unique username constraint is authoritative, and a concurrent conflict returns `USERNAME_TAKEN`. Main-profile autosave is debounced by 800 ms and tracks revisions so an older response cannot mark newer edits as saved; failures expose a retry action.
+
 ## 2026-12-18 - Platform token contrast
 
 The WCAG relative-luminance check in `__tests__/tokens.test.ts` measures ink/canvas 16.96:1, muted/surface 7.73:1, subtle/surface 4.83:1, accent/surface 6.29:1, live/live-soft 4.57:1, warn/warn-soft 4.51:1, and danger/surface 6.47:1. All tested text pairs meet the 4.5:1 AA threshold.

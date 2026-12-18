@@ -2,7 +2,12 @@ import type { AuthError } from "@supabase/supabase-js";
 import { failure, success, type ActionResult } from "@/lib/result";
 import * as authRepository from "./auth.repository";
 import { sanitizeNextPath } from "./auth-redirect";
-import type { OAuthProvider, SignInInput, SignUpInput } from "./auth.schema";
+import type {
+  OAuthProvider,
+  SignInInput,
+  SignUpInput,
+} from "./auth.schema";
+import type { AuthUser } from "./auth.types";
 
 function authFailure(error: AuthError): ActionResult<never> {
   switch (error.code) {
@@ -63,6 +68,19 @@ export async function signIn(input: SignInInput) {
   }
   if (!user) {
     throw new Error("Supabase sign-in completed without returning a user");
+  }
+
+  return success({ user });
+}
+
+export async function getCurrentUser(): Promise<ActionResult<{ user: AuthUser }>> {
+  const { user, error } = await authRepository.getCurrentUser();
+
+  if (error) {
+    throw error;
+  }
+  if (!user) {
+    return failure("UNAUTHENTICATED", "Please sign in to continue.");
   }
 
   return success({ user });

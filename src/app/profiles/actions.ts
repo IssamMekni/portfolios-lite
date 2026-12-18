@@ -1,0 +1,148 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { failure, success } from "@/lib/result";
+import * as authService from "@/features/auth/auth.service";
+import * as profilesService from "@/features/profiles/profiles.service";
+import {
+  generalInfoDraftSchema,
+  onboardingProfileSchema,
+  usernameSchema,
+} from "@/features/profiles/profiles.schema";
+import type {
+  GeneralInfoSaveState,
+  OnboardingActionState,
+  UsernameAvailabilityState,
+} from "@/features/profiles/profiles.types";
+
+function firstFieldErrors(
+  errors: Record<string, string[] | undefined>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(errors).flatMap(([field, messages]) =>
+      messages?.[0] ? [[field, messages[0]]] : [],
+    ),
+  );
+}
+
+export async function checkUsernameAvailabilityAction(
+  _previousState: UsernameAvailabilityState,
+  value: unknown,
+): Promise<UsernameAvailabilityState> {
+  const parsedRequest = z
+    .object({ requestId: z.number().int().nonnegative() })
+    .safeParse(value);
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return {
+      requestId: parsedRequest.success ? parsedRequest.data.requestId : -1,
+      result: currentUser,
+    };
+  }
+
+  if (!parsedRequest.success) {
+    return {
+      requestId: -1,
+      result: failure("VALIDATION", "Could not check this username."),
+    };
+  }
+
+  const parsed = z.object({ username: usernameSchema }).safeParse(value);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Enter a valid username.";
+    return {
+      requestId: parsedRequest.data.requestId,
+      result: failure("VALIDATION", message, { username: message }),
+    };
+  }
+
+  return {
+    requestId: parsedRequest.data.requestId,
+    result: await profilesService.checkUsernameAvailability(
+      parsed.data.username,
+    ),
+  };
+}
+
+export async function completeOnboardingAction(
+  _previousState: OnboardingActionState,
+  formData: FormData,
+): Promise<OnboardingActionState> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = onboardingProfileSchema.safeParse({
+    username: formData.get("username"),
+    name: formData.get("name"),
+    headline: formData.get("headline"),
+  });
+  if (!parsed.success) {
+    return failure(
+      "VALIDATION",
+      "Check the highlighted fields and try again.",
+      firstFieldErrors(parsed.error.flatten().fieldErrors),
+    );
+  }
+
+  const result = await profilesService.completeOnboarding(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (!result.ok) {
+    return result;
+  }
+
+  revalidatePath("/onboarding");
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard");
+}
+
+export async function saveGeneralInfoAction(
+  _previousState: GeneralInfoSaveState,
+  value: unknown,
+): Promise<GeneralInfoSaveState> {
+  const parsedRevision = z
+    .object({ revision: z.number().int().nonnegative() })
+    .safeParse(value);
+  if (!parsedRevision.success) {
+    return {
+      revision: -1,
+      result: failure("VALIDATION", "Could not save this profile change."),
+    };
+  }
+  const revision = parsedRevision.data.revision;
+
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return { revision, result: currentUser };
+  }
+
+  const parsed = z
+    .object({ general: generalInfoDraftSchema })
+    .safeParse(value);
+  if (!parsed.success) {
+    return {
+      revision,
+      result: failure(
+        "VALIDATION",
+        "Check the highlighted fields and try again.",
+        firstFieldErrors(parsed.error.flatten().fieldErrors),
+      ),
+    };
+  }
+
+  const result = await profilesService.saveGeneralInfo(
+    currentUser.data.user.id,
+    parsed.data.general,
+  );
+  if (!result.ok) {
+    return { revision, result };
+  }
+
+  revalidatePath("/dashboard/profile");
+  return { revision, result: success(undefined) };
+}

@@ -21,6 +21,20 @@ export async function signInWithPassword(email: string, password: string) {
   };
 }
 
+export async function getCurrentUser() {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+
+  if (error?.name === "AuthSessionMissingError") {
+    return { user: null, error: null };
+  }
+
+  return {
+    user: data.user ? toAuthUser(data.user) : null,
+    error,
+  };
+}
+
 export async function signUpWithPassword(
   email: string,
   password: string,

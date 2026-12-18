@@ -60,9 +60,11 @@ export async function refreshSupabaseSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isDashboardRoute =
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  const isOnboardingRoute =
+    pathname === "/onboarding" || pathname.startsWith("/onboarding/");
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
 
-  if (!data?.claims?.sub && isDashboardRoute) {
+  if (!data?.claims?.sub && (isDashboardRoute || isOnboardingRoute)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
