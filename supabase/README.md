@@ -1,7 +1,8 @@
 # Supabase
 
-This directory holds the local configuration for your Supabase project, along with the migrations, functions, and seed data you add over time. Commit it to version control, but leave out local CLI state such as `.temp/` and any file with secrets, like `functions/.env`.
+This directory contains the project CLI configuration and versioned migrations. The application
+uses the Supabase cloud project directly; do not start a local Supabase stack or run `db reset`.
 
-Run `supabase --help` to see what the CLI can do, or read the [local development guide](https://supabase.com/docs/guides/local-development).
-
-[Supabase](https://supabase.com) is an open source Postgres development platform.
+Database commands explicitly target the configured cloud project. Review migration output before
+applying changes, and use a separate non-production cloud project for integration and RLS tests.
+Keep local CLI state and credentials out of version control.

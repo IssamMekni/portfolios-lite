@@ -17,8 +17,8 @@
     "test:rls": "vitest run __tests__/rls",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "db:new": "supabase migration new",
-    "db:push": "supabase db push",
-    "db:dry-run": "supabase db push --dry-run",
+    "db:push": "supabase db push --remote=lhbazfyekucmxvgovxqq",
+    "db:dry-run": "supabase db push --remote=lhbazfyekucmxvgovxqq --dry-run",
     "db:types": "supabase gen types typescript --project-id lhbazfyekucmxvgovxqq --schema public > src/lib/supabase/database.types.ts"
   },
   "dependencies": {

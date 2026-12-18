@@ -73,7 +73,7 @@ Portfolios Lite lets a developer fill in their information once, create one or m
 | Rendering | Public page is static HTML served from the Vercel CDN and refreshed by on-demand revalidation |
 | Git | Branch conventions in section 7 |
 
-> **Note on Docker.** The Supabase CLI runs the local database in Docker. That is a developer tool, not part of the product, so "no Docker in the MVP" still holds. If Docker is unavailable, use a separate cloud project called `portfolios-lite-dev` and say so in `DECISIONS.md`.
+> **Cloud-only Supabase.** This project uses the Supabase cloud service directly. Do not start a local Supabase stack, use Docker for Supabase, or run `db reset`. Use a separate non-production cloud project for integration and RLS tests.
 
 ### 2.2 Changed for Lite (and why)
 
@@ -653,13 +653,13 @@ Follow the same conventions as `platform`. They are not optional.
 ### 7.4 Migrations
 
 1. `supabase migration new <snake_case_name>` and write the SQL.
-2. `pnpm db:reset` (local stack) to prove the whole history applies from zero.
-3. `pnpm db:types` to regenerate `database.types.ts` from the local database. Commit it.
+2. `pnpm db:dry-run` against the configured cloud project to inspect the migrations.
+3. `pnpm db:types` to regenerate `database.types.ts` from the configured cloud project. Commit it.
 4. Commit the migration on its own.
 5. The PR runs `supabase db push --dry-run`.
 6. Merge to `main` runs `supabase db push`, regenerates the types and, if they changed, commits them as a bot with `[skip ci]` in the message.
 7. **Never edit a migration that has been merged.** Write a new one.
-8. Never run `db reset` or any destructive command against the remote project.
+8. Never run `db reset`. Review and get human approval before applying migrations or other destructive changes to a remote project.
 
 ### 7.5 Command reference
 
@@ -722,7 +722,7 @@ gh pr create --fill                          # then complete the template
 - File names are kebab-case. Components are PascalCase. Feature files follow `<name>.service.ts`, `<name>.repository.ts`, `<name>.schema.ts`, `<name>.types.ts`.
 - Server Components by default. Add `"use client"` only for state, effects or event handlers, and keep client components small and at the leaves.
 - Dates in UTC in the database, formatted in the browser.
-- Package scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `test`, `test:rls`, `test:e2e`, `check` (typecheck + lint + test), `db:new`, `db:reset`, `db:types`.
+- Package scripts: `dev`, `build`, `start`, `typecheck`, `lint`, `test`, `test:rls`, `test:e2e`, `check` (typecheck + lint + test), `db:new`, `db:dry-run`, `db:push`, `db:types`.
 
 ---
 
@@ -744,12 +744,12 @@ Each slice lists its branch, what to build, and **acceptance criteria**. All cri
 - ✅ `pnpm test` and `pnpm test:e2e` run locally.
 
 **0.3 `infra/supabase-setup`** *(needs the human for cloud keys)*
-- `supabase init`, `config.toml` (site URL, redirect URLs for local and preview), the three client files in `lib/supabase/`, and `result.ts`.
+- `supabase init`, `config.jsonc`, the three client files in `lib/supabase/`, session refresh Proxy, and `result.ts`.
 - Write exact instructions for the human to create the cloud project, copy the URL and publishable key, and enable Google and GitHub providers. Wait for confirmation.
-- ✅ A server component can run a trivial query against the local stack. Session cookies refresh correctly.
+- ✅ A server component can run a trivial query against the cloud project. Session cookies refresh correctly.
 
 **0.4 `infra/ci-pipeline`**
-- `ci.yml`: Node 22, pnpm cache, typecheck, lint, Vitest, build. `migrations.yml`: dry run on PRs that touch `supabase/**`; on `main`, `db push`, type regeneration and the bot commit with `[skip ci]`. `e2e.yml`: runs on `main` and on demand with the label `run-e2e` (it starts the local Supabase stack in the runner, builds and starts the app, and runs Playwright). Add the PR template.
+- `ci.yml`: Node 22, pnpm cache, typecheck, lint, Vitest, build. `migrations.yml`: dry run on PRs that touch `supabase/**`; on `main`, `db push`, type regeneration and the bot commit with `[skip ci]`. `e2e.yml`: runs on `main` and on demand with the label `run-e2e` (it builds and starts the app and runs Playwright against the configured cloud test project). Add the PR template.
 - Provide the list of secrets and the branch-protection settings for the human to apply.
 - ✅ A trivial PR shows all checks green. A deliberately broken test turns CI red (then revert it).
 - Note: Vercel deploys `main` immediately. A failed E2E run on `main` means "fix forward on a `fix/` branch right away".
@@ -827,7 +827,7 @@ Each slice lists its branch, what to build, and **acceptance criteria**. All cri
 
 **6.2 `chore/account-settings`**
 - Username change with side effects (3.5), sign out, delete account (`admin.repository.ts` with the service-role key, storage folder cleanup, typed confirmation).
-- ✅ After a username change the old URL returns 404 and the new one works. After account deletion, no rows remain for that user in any table and the public URL returns 404 (integration test against the local stack).
+- ✅ After a username change the old URL returns 404 and the new one works. After account deletion, no rows remain for that user in any table and the public URL returns 404 (integration test against the dedicated cloud test project).
 
 ### Phase 7 — Quality pass (≈ 4 days)
 
@@ -860,7 +860,7 @@ Each slice lists its branch, what to build, and **acceptance criteria**. All cri
 |---|---|---|
 | Schemas, hash, snapshot builder, username rules, contrast, redirect sanitiser | Vitest (unit) | Pure logic |
 | Services | Vitest with a mocked repository | Business rules R1–R10, limits, error codes |
-| RLS and storage policies | Vitest against the **local Supabase stack** with two real users and one anonymous client (`__tests__/rls/`, script `pnpm test:rls`) | A cannot touch B's rows or files. Anonymous users can only read published rows. |
+| RLS and storage policies | Vitest against a **dedicated non-production Supabase cloud project** with two test users and one anonymous client (`__tests__/rls/`, script `pnpm test:rls`) | A cannot touch B's rows or files. Anonymous users can only read published rows. |
 | Templates | Vitest and Playwright screenshots | Contract, absence handling, responsive layout |
 | Journeys | Playwright | Section 9, slice 7.1 |
 
@@ -875,7 +875,7 @@ Every push / PR   typecheck → lint → unit + service tests → build → (Ver
 PR touching       supabase db push --dry-run
 supabase/**
 Merge to main     migrations applied → types regenerated (bot commit, [skip ci]) → Vercel production deploy
-                  → e2e.yml (Playwright against a local stack in the runner)
+                  → e2e.yml (Playwright against the dedicated cloud test project)
 On demand         label "run-e2e" on a PR runs e2e.yml for that branch
 ```
 

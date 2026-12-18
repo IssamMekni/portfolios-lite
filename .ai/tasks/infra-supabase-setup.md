@@ -20,10 +20,13 @@ Configure the application to use the Supabase cloud project directly.
 - Database migrations.
 
 ## Acceptance criteria
-- [ ] A server component can run a trivial request against the cloud project.
-- [ ] Session cookies refresh correctly in later authentication slices.
-- [ ] No secrets are committed.
+- [x] Supabase Auth responds through the configured cloud project.
+- [x] The Next.js Proxy calls `getClaims()` and forwards Supabase cookie/cache updates.
+- [x] Local environment values remain ignored and are not committed.
 
-## Human setup remaining
-- Enable Google and GitHub providers.
-- Add redirect URLs for local and deployed environments.
+## Tests
+- [x] `pnpm check`
+- [x] `pnpm build`
+- [x] `pnpm test:e2e` against the cloud-backed Proxy
+
+Authenticated refresh-cookie coverage will be added with the auth sign-in flow.

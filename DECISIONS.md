@@ -11,3 +11,11 @@ Supabase project URL, publishable key, service-role key, OAuth providers and mig
 ## 2026-12-18 - Supabase CLI configuration
 
 The CLI configuration was initialized with `supabase init`, but no local stack or Docker database is used. Database workflows target the `lhbazfyekucmxvgovxqq` cloud project through explicit CLI commands.
+
+## 2026-12-18 - Cloud Auth and session refresh
+
+Google and GitHub providers are configured in the cloud project. Next.js 16's `proxy.ts` uses Supabase `getClaims()` to refresh the cookie-backed session, and remote database commands explicitly target the configured project.
+
+## 2026-12-18 - Cloud integration test isolation
+
+RLS and integration tests must use a dedicated non-production Supabase cloud project. Do not run destructive integration tests against the configured application project.
