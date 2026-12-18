@@ -9,5 +9,6 @@
 | 0.5 chore/design-tokens | done | chore/design-tokens | - |
 | 1.1 feature/auth | done; RLS test execution deferred until 2027-01-18 | feature/auth | - |
 | 1.2 feature/profiles | done; authenticated onboarding E2E and RLS tests deferred | feature/profiles | - |
+| 2.1 feature/templates | done | feature/templates | - |
 
-**Next:** 2.1 feature/templates. Revisit the deferred cloud RLS test by 2027-01-18 and before any real production deployment.
+**Next:** 2.2 feature/templates-console. Revisit the deferred cloud RLS test by 2027-01-18 and before any real production deployment.

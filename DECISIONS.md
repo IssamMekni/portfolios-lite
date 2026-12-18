@@ -47,3 +47,7 @@ Availability checks are advisory; the profile table's unique username constraint
 ## 2026-12-18 - Platform token contrast
 
 The WCAG relative-luminance check in `__tests__/tokens.test.ts` measures ink/canvas 16.96:1, muted/surface 7.73:1, subtle/surface 4.83:1, accent/surface 6.29:1, live/live-soft 4.57:1, warn/warn-soft 4.51:1, and danger/surface 6.47:1. All tested text pairs meet the 4.5:1 AA threshold.
+
+## 2026-12-18 - Sample preview not-found status
+
+With Next.js Cache Components, the prerendered shell starts streaming with HTTP 200 before a request-time template ID check runs. Unknown sample template IDs therefore render the not-found UI and `noindex` metadata with a 200 status; the E2E test verifies the visible not-found UI. A hard 404 would require validating the ID before streaming, such as in Proxy.
