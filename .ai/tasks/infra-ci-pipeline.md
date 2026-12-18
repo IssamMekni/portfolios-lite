@@ -38,4 +38,5 @@ Run the app's quality checks in GitHub Actions and provide gated cloud migration
 
 ## Human setup remaining
 - Configure the GitHub values and protected environments in `docs/CI_SETUP.md`.
-- A real PR run and migration cloud dry-run cannot be observed while PRs are paused and the non-production project is not configured.
+- The user has paused PRs; CI was verified on a branch push instead.
+- The remote migration dry-run and E2E cloud workflow require the dedicated test project and environment values in `docs/CI_SETUP.md`.
