@@ -13,8 +13,9 @@ migration or browser-test jobs.
 
 ## `supabase-e2e` environment
 
-Use a dedicated non-production Supabase project. Do not point browser or migration tests at the
-production project.
+Use non-production Supabase resources and dedicated test accounts. Do not point browser or
+migration tests at a real production project. The project named `Lite` is currently used for
+testing and other non-production work; its profile trigger will run for every new Auth user there.
 
 Environment variables:
 
@@ -25,8 +26,16 @@ Environment secrets:
 - `SUPABASE_TEST_DB_PASSWORD`: database password for the non-production project.
 - `E2E_SUPABASE_URL`: project URL for the non-production project.
 - `E2E_SUPABASE_PUBLISHABLE_KEY`: publishable key for the non-production project.
+- `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD`: a confirmed account in the non-production
+  project for authenticated dashboard browser tests.
+- `SUPABASE_TEST_URL` and `SUPABASE_TEST_PUBLISHABLE_KEY`: project URL and publishable key used by
+  `pnpm test:rls`.
+- `SUPABASE_TEST_USER_A_EMAIL`, `SUPABASE_TEST_USER_A_PASSWORD`, `SUPABASE_TEST_USER_B_EMAIL`, and
+  `SUPABASE_TEST_USER_B_PASSWORD`: two distinct test accounts for `pnpm test:rls`.
 
 The E2E suite must use test accounts and clean up records it creates.
+The RLS suite fails with a list of missing variable names if the test configuration is incomplete.
+Never point either suite at a real production project.
 
 ## `supabase-production` environment
 

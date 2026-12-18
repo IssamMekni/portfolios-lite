@@ -5,9 +5,47 @@ test("shows the product landing page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
 });
 
-test("shows responsive dashboard navigation", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("renders auth options and protects the dashboard", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/login");
+
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Continue with Google" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Continue with GitHub" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+
   await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard$/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+
+  await page.goto("/signup?next=%2Fdashboard");
+  await expect(
+    page.getByRole("heading", { name: "Create your portfolio" }),
+  ).toBeVisible();
+});
+
+test("shows responsive dashboard navigation for an authenticated user", async ({
+  page,
+}) => {
+  const email = process.env.E2E_TEST_USER_EMAIL;
+  const password = process.env.E2E_TEST_USER_PASSWORD;
+  if (!email || !password) {
+    test.skip(true, "Requires a dedicated non-production Supabase E2E account.");
+    return;
+  }
+
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
   await expect(
     page.getByRole("complementary", { name: "Dashboard sidebar" }),
   ).toBeVisible();

@@ -11,5 +11,6 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["__tests__/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
+    exclude: ["__tests__/rls/**"],
   },
 });

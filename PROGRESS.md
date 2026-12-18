@@ -7,5 +7,6 @@
 | 0.3 infra/supabase-setup | done | infra/supabase-setup | - |
 | 0.4 infra/ci-pipeline | done | infra/ci-pipeline | - |
 | 0.5 chore/design-tokens | done | chore/design-tokens | - |
+| 1.1 feature/auth | done; RLS test execution deferred until 2027-01-18 | feature/auth | - |
 
-**Next:** 1.1 feature/auth.
+**Next:** 1.2 feature/profiles. Revisit the deferred cloud RLS test by 2027-01-18 and before any real production deployment.

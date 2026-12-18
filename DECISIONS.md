@@ -14,11 +14,11 @@ The CLI configuration was initialized with `supabase init`, but no local stack o
 
 ## 2026-12-18 - Cloud Auth and session refresh
 
-Google and GitHub providers are configured in the cloud project. Next.js 16's `proxy.ts` uses Supabase `getClaims()` to refresh the cookie-backed session, and remote database commands explicitly target the configured project.
+Google and GitHub providers are configured in the cloud project. Next.js 16's `proxy.ts` uses Supabase `getClaims()` to refresh the cookie-backed session. The linked project named `Lite` is used for testing and other non-production work; it is not a live production project despite the workflow environment naming.
 
 ## 2026-12-18 - Cloud integration test isolation
 
-RLS and integration tests must use a dedicated non-production Supabase cloud project. Do not run destructive integration tests against the configured application project.
+RLS and integration tests must use non-production Supabase cloud resources and dedicated test accounts. The human approved using the shared `Lite` project for the initial profiles migration and RLS checks, with the understanding that its `auth.users` trigger creates profiles for every new account in that project. Never target a real production project with these tests.
 
 ## 2026-12-18 - Local branch integration
 
@@ -26,7 +26,19 @@ The human requested completed slices be merged directly into the local `main` br
 
 ## 2026-12-18 - Cloud migration deployment approval
 
-The migration workflow applies schema changes only through the protected `supabase-production` GitHub environment. Configure required reviewers there before enabling the workflow; do not apply migrations directly from a developer machine.
+Production migrations remain gated through the protected `supabase-production` GitHub environment. The human separately approved applying the initial profiles migration to the non-production `Lite` project, which is complete. This approval does not authorize applying migrations to a real production project.
+
+## 2026-12-18 - Initial profiles migration applied to Lite
+
+The human confirmed that `Lite` is a shared non-production project and approved applying migration `20261218194959_create_profiles.sql` there. The migration is applied and database types were generated; RLS behavior still needs verification with the dedicated test accounts.
+
+## 2026-12-18 - Defer profile RLS test execution
+
+The human asked to defer running the cloud profile RLS test so implementation can continue. Keep the test enabled and require its credentials when it is run; revisit by 2027-01-18 and before any real production deployment.
+
+## 2026-12-18 - Authenticated dashboard E2E setup
+
+The responsive dashboard E2E test is skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
 
 ## 2026-12-18 - Platform token contrast
 

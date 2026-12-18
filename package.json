@@ -14,12 +14,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:rls": "vitest run __tests__/rls",
+    "test:rls": "vitest run --config vitest.rls.config.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "db:new": "supabase migration new",
     "db:push": "supabase db push --remote=lhbazfyekucmxvgovxqq",
     "db:dry-run": "supabase db push --remote=lhbazfyekucmxvgovxqq --dry-run",
-    "db:types": "supabase gen types typescript --project-id lhbazfyekucmxvgovxqq --schema public > src/lib/supabase/database.types.ts"
+    "db:types": "supabase gen types typescript --remote=lhbazfyekucmxvgovxqq --schema public > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
