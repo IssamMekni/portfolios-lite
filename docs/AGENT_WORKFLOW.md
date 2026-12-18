@@ -751,6 +751,7 @@ Each slice lists its branch, what to build, and **acceptance criteria**. All cri
 **0.4 `infra/ci-pipeline`**
 - `ci.yml`: Node 22, pnpm cache, typecheck, lint, Vitest, build. `migrations.yml`: dry run on PRs that touch `supabase/**`; on `main`, `db push`, type regeneration and the bot commit with `[skip ci]`. `e2e.yml`: runs on `main` and on demand with the label `run-e2e` (it builds and starts the app and runs Playwright against the configured cloud test project). Add the PR template.
 - Provide the list of secrets and the branch-protection settings for the human to apply.
+- Setup values and branch-protection guidance are documented in `docs/CI_SETUP.md`.
 - ✅ A trivial PR shows all checks green. A deliberately broken test turns CI red (then revert it).
 - Note: Vercel deploys `main` immediately. A failed E2E run on `main` means "fix forward on a `fix/` branch right away".
 

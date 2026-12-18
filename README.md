@@ -12,6 +12,9 @@ One developer portfolio builder, published at `/{username}`.
 
 This project uses the Supabase cloud service directly; it does not run Supabase through local Docker.
 
+See [docs/CI_SETUP.md](docs/CI_SETUP.md) for the GitHub Actions secrets, cloud test project and
+production migration approval setup.
+
 ## Supabase OAuth setup
 
 In the Supabase dashboard, enable Google and GitHub under Authentication > Providers. Add the
