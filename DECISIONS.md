@@ -40,13 +40,17 @@ Approval for the initial profiles migration did not authorize applying the Proje
 
 After separate human approval, migrations `20261218214657_create_projects.sql` and `20261218214659_create_project_images_storage.sql` were applied to the shared non-production `Lite` project. Database types were regenerated and a subsequent dry-run confirmed no pending migrations.
 
-## 2026-12-18 - Defer profile RLS test execution
+## 2026-12-18 - Draft migration applied to Lite
 
-The human asked to defer running the cloud profile RLS test so implementation can continue. Keep the test enabled and require its credentials when it is run; revisit by 2027-01-18 and before any real production deployment.
+After separate human approval, migration `20261218221755_create_drafts.sql` was applied to the shared non-production `Lite` project. Database types were regenerated and a subsequent dry-run confirmed no pending migrations.
 
-## 2026-12-18 - Authenticated dashboard E2E setup
+## 2026-12-18 - Defer cloud RLS test execution
 
-The responsive dashboard E2E test is skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
+Cloud RLS test execution for profiles, projects, and drafts is deferred so implementation can continue. Keep the tests enabled and require dedicated test accounts when they are run; revisit by 2027-01-18 and before any real production deployment.
+
+## 2026-12-18 - Authenticated E2E setup
+
+Authenticated dashboard, Projects, and draft lifecycle E2E tests are skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
 
 ## 2026-12-18 - Username claims and profile autosave
 

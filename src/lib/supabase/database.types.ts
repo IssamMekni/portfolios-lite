@@ -14,6 +14,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      draft_projects: {
+        Row: {
+          draft_id: string
+          position: number
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          draft_id: string
+          position?: number
+          project_id: string
+        }
+        Update: {
+          draft_id?: string
+          position?: number
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draft_projects_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draft_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drafts: {
+        Row: {
+          created_at: string
+          general: NonNullable<Json>
+          id: string
+          name: string
+          template_id: string
+          template_options: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          general?: NonNullable<Json>
+          id?: string
+          name: string
+          template_id: string
+          template_options?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          general?: NonNullable<Json>
+          id?: string
+          name?: string
+          template_id?: string
+          template_options?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -95,6 +171,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      duplicate_draft: {
+        Args: { p_new_name: string; p_source_draft_id: string }
+        Returns: string
+      }
       is_username_available: { Args: { candidate: string }; Returns: boolean }
       reorder_projects: { Args: { project_ids: string[] }; Returns: undefined }
     }
