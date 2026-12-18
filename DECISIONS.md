@@ -51,3 +51,7 @@ The WCAG relative-luminance check in `__tests__/tokens.test.ts` measures ink/can
 ## 2026-12-18 - Sample preview not-found status
 
 With Next.js Cache Components, the prerendered shell starts streaming with HTTP 200 before a request-time template ID check runs. Unknown sample template IDs therefore render the not-found UI and `noindex` metadata with a 200 status; the E2E test verifies the visible not-found UI. A hard 404 would require validating the ID before streaming, such as in Proxy.
+
+## 2026-12-18 - Template Lighthouse verification
+
+The Paper and Console production previews pass the workflow's mobile Lighthouse thresholds on repeat runs: performance is at least 95 and accessibility is 100. Performance varied between audits in this environment, so repeat an outlier before changing template code based on its score.

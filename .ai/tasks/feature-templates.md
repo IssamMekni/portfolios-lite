@@ -44,3 +44,4 @@ Prove the template contract with a complete Paper template, sample preview route
 - `pnpm check` — passed (10 files, 37 tests).
 - `pnpm build` — passed.
 - `pnpm test:e2e` — passed (4 passed, 1 skipped because dedicated auth credentials are not configured).
+- Lighthouse mobile audits passed the workflow thresholds on repeat runs (Paper 99–100 performance, 100 accessibility); one initial performance result was an outlier at 83.

@@ -7,6 +7,7 @@ import {
 
 vi.mock("next/font/google", () => ({
   Inter: () => ({ variable: "font-inter" }),
+  JetBrains_Mono: () => ({ variable: "font-jetbrains-mono" }),
   Newsreader: () => ({ variable: "font-newsreader" }),
 }));
 
@@ -22,6 +23,13 @@ describe("template registry", () => {
     expect(getDefaultTemplateOptions(template)).toEqual({
       accent: "vermilion",
     });
+  });
+
+  it("returns the Console template with its default options", () => {
+    const template = getTemplate("console");
+
+    expect(template.name).toBe("Console");
+    expect(getDefaultTemplateOptions(template)).toEqual({ accent: "mint" });
   });
 
   it("warns and falls back to the first template for unknown ids", () => {

@@ -1,3 +1,5 @@
+import { ConsoleTemplate } from "./console/console-template";
+import { consoleOptions } from "./console/console-options";
 import { PaperTemplate } from "./paper/paper-template";
 import { paperOptions } from "./paper/paper-options";
 import type { TemplateConfig } from "./types";
@@ -9,6 +11,13 @@ export const templates: TemplateConfig[] = [
     tagline: "An editorial page for people who want to be read.",
     options: paperOptions,
     Component: PaperTemplate,
+  },
+  {
+    id: "console",
+    name: "Console",
+    tagline: "A focused workspace for technical portfolios.",
+    options: consoleOptions,
+    Component: ConsoleTemplate,
   },
 ];
 
