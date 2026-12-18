@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+async function removeNextDevToolsBadge(page: Page) {
+  const portals = page.locator("nextjs-portal");
+  await portals.evaluateAll((elements) => {
+    elements.forEach((portal) => portal.remove());
+  });
+  await expect(portals).toHaveCount(0);
+}
 
 test("renders Paper at mobile, tablet, and desktop sizes without horizontal overflow", async ({
   page,
@@ -8,6 +16,7 @@ test("renders Paper at mobile, tablet, and desktop sizes without horizontal over
     page.getByRole("heading", { level: 1, name: "Avery Morgan" }),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await removeNextDevToolsBadge(page);
 
   for (const width of [320, 375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -35,6 +44,7 @@ test("renders Console at mobile, tablet, and desktop sizes without horizontal ov
     page.getByRole("heading", { level: 1, name: "Avery Morgan" }),
   ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await removeNextDevToolsBadge(page);
 
   for (const width of [320, 375, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });

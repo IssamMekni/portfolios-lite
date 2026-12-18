@@ -27,6 +27,10 @@ test("renders auth options and protects private routes", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?next=%2Fonboarding$/);
   await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 
+  await page.goto("/dashboard/projects");
+  await expect(page).toHaveURL(/\/login\?next=%2Fdashboard%2Fprojects$/);
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
+
   await page.goto("/signup?next=%2Fdashboard");
   await expect(
     page.getByRole("heading", { name: "Create your portfolio" }),

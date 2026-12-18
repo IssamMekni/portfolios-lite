@@ -6,6 +6,7 @@ const supabaseHost = supabaseUrl ? new URL(supabaseUrl).hostname : undefined;
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   cacheComponents: true,
+  devIndicators: process.env.PLAYWRIGHT_TEST ? false : undefined,
   partialPrefetching: true,
   images: {
     remotePatterns: supabaseHost

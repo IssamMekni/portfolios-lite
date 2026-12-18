@@ -32,6 +32,14 @@ Production migrations remain gated through the protected `supabase-production` G
 
 The human confirmed that `Lite` is a shared non-production project and approved applying migration `20261218194959_create_profiles.sql` there. The migration is applied and database types were generated; RLS behavior still needs verification with the dedicated test accounts.
 
+## 2026-12-18 - Project migrations required separate approval
+
+Approval for the initial profiles migration did not authorize applying the Projects or image-storage migrations. A dry-run was performed and separate approval was obtained before applying them to `Lite`.
+
+## 2026-12-18 - Project migrations applied to Lite
+
+After separate human approval, migrations `20261218214657_create_projects.sql` and `20261218214659_create_project_images_storage.sql` were applied to the shared non-production `Lite` project. Database types were regenerated and a subsequent dry-run confirmed no pending migrations.
+
 ## 2026-12-18 - Defer profile RLS test execution
 
 The human asked to defer running the cloud profile RLS test so implementation can continue. Keep the test enabled and require its credentials when it is run; revisit by 2027-01-18 and before any real production deployment.
@@ -55,3 +63,7 @@ With Next.js Cache Components, the prerendered shell starts streaming with HTTP 
 ## 2026-12-18 - Template Lighthouse verification
 
 The Paper and Console production previews pass the workflow's mobile Lighthouse thresholds on repeat runs: performance is at least 95 and accessibility is 100. Performance varied between audits in this environment, so repeat an outlier before changing template code based on its score.
+
+## 2026-12-18 - Stable Playwright template screenshots
+
+Playwright starts Next.js with `PLAYWRIGHT_TEST=1` so the development indicator does not appear in visual snapshots. The setting is limited to the E2E server; normal development retains the indicator.

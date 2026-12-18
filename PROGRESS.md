@@ -11,5 +11,6 @@
 | 1.2 feature/profiles | done; authenticated onboarding E2E and RLS tests deferred | feature/profiles | - |
 | 2.1 feature/templates | done | feature/templates | - |
 | 2.2 feature/templates-console | done | feature/templates-console | - |
+| 3.1 feature/projects | done; authenticated E2E and cloud RLS verification deferred | feature/projects | - |
 
-**Next:** 3.1 feature/projects. Revisit the deferred cloud RLS test by 2027-01-18 and before any real production deployment.
+**Next:** 4.1 feature/drafts. Revisit the deferred authenticated E2E and cloud RLS tests by 2027-01-18 and before any real production deployment.
