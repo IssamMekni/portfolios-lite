@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDraftSchema,
   draftNameSchema,
+  saveDraftGeneralSchema,
   templateIdSchema,
 } from "./drafts.schema";
 
@@ -25,5 +26,21 @@ describe("draft schemas", () => {
         templateId: "unknown",
       }).success,
     ).toBe(false);
+  });
+
+  it("requires a draft id, version timestamp, and valid general info to save", () => {
+    const valid = saveDraftGeneralSchema.safeParse({
+      id: "22222222-2222-4222-8222-222222222222",
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      general: { name: "Ada", headline: "Engineer" },
+    });
+    expect(valid.success).toBe(true);
+
+    const staleShape = saveDraftGeneralSchema.safeParse({
+      id: "22222222-2222-4222-8222-222222222222",
+      expectedUpdatedAt: "not-a-timestamp",
+      general: {},
+    });
+    expect(staleShape.success).toBe(false);
   });
 });

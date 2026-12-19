@@ -13,5 +13,6 @@
 | 2.2 feature/templates-console | done | feature/templates-console | - |
 | 3.1 feature/projects | done; authenticated E2E and cloud RLS verification deferred | feature/projects | - |
 | 4.1 feature/drafts | done; authenticated E2E and cloud RLS verification deferred | feature/drafts | - |
+| 4.2 feature/drafts-editor | implementation complete; authenticated E2E and cloud RLS verification deferred | feature/drafts-editor | - |
 
-**Next:** 4.2 feature/drafts-editor. Revisit the deferred authenticated E2E and cloud RLS tests by 2027-01-18 and before any real production deployment.
+**Next:** 4.3 feature/drafts-projects-tab. Stop here as requested; 4.3 has not been started. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.

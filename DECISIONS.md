@@ -44,13 +44,21 @@ After separate human approval, migrations `20261218214657_create_projects.sql` a
 
 After separate human approval, migration `20261218221755_create_drafts.sql` was applied to the shared non-production `Lite` project. Database types were regenerated and a subsequent dry-run confirmed no pending migrations.
 
+## 2026-12-18 - Check private preview ownership before streaming
+
+With Next.js Cache Components, a request-time `notFound()` inside a streamed page can retain HTTP 200 after the shell starts. The Proxy checks the authenticated user's draft ownership through the drafts service/repository before the preview route streams, returning a private, no-store 404 for invalid or foreign draft IDs; the page also performs its own owner-scoped read.
+
+## 2026-12-18 - Retain replaced avatar files
+
+Avatar uploads use unique owner-scoped paths. Replaced avatar files are not deleted in v1 because published snapshots may still reference their public URLs; a future cleanup job can remove unreferenced files.
+
 ## 2026-12-18 - Defer cloud RLS test execution
 
 Cloud RLS test execution for profiles, projects, and drafts is deferred so implementation can continue. Keep the tests enabled and require dedicated test accounts when they are run; revisit by 2027-01-18 and before any real production deployment.
 
 ## 2026-12-18 - Authenticated E2E setup
 
-Authenticated dashboard, Projects, and draft lifecycle E2E tests are skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
+Authenticated dashboard, Projects, draft lifecycle, and editor-preview E2E tests are skipped when the dedicated non-production test account is not configured. Configure `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD` in the `supabase-e2e` environment; remove this temporary skip by 2027-01-18.
 
 ## 2026-12-18 - Username claims and profile autosave
 

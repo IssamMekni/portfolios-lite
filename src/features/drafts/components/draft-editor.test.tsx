@@ -1,0 +1,108 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { failure, success } from "@/lib/result";
+import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
+import type { Draft } from "../drafts.schema";
+import { DraftEditor } from "./draft-editor";
+
+vi.mock("next/link", () => ({
+  default: ({
+    children,
+    href,
+    ...props
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("./draft-preview-frame", () => ({
+  DraftPreviewFrame: () => <div aria-label="Portfolio preview" />,
+}));
+
+const draft: Draft = {
+  id: "22222222-2222-4222-8222-222222222222",
+  userId: "11111111-1111-4111-8111-111111111111",
+  name: "Work portfolio",
+  templateId: "paper",
+  templateOptions: { accent: "vermilion" },
+  general: generalInfoDraftSchema.parse({ name: "Ada", headline: "Engineer" }),
+  createdAt: "2026-12-18T00:00:00.000Z",
+  updatedAt: "2026-12-18T00:00:00.000Z",
+};
+
+afterEach(() => {
+  vi.clearAllTimers();
+  vi.useRealTimers();
+});
+
+describe("DraftEditor", () => {
+  it("autosaves the latest general info after the 800 ms debounce", async () => {
+    vi.useFakeTimers();
+    const saveAction = vi
+      .fn()
+      .mockResolvedValueOnce(
+        success({ updatedAt: "2026-12-18T00:00:01.000Z" }),
+      )
+      .mockResolvedValueOnce(failure("UNKNOWN", "Temporary save failure"))
+      .mockResolvedValueOnce(
+        success({ updatedAt: "2026-12-18T00:00:02.000Z" }),
+      );
+
+    render(
+      <DraftEditor
+        avatarUrl={null}
+        copyAction={vi.fn(async () =>
+          success({
+            updatedAt: "2026-12-18T00:00:01.000Z",
+            general: draft.general,
+          }),
+        )}
+        draft={draft}
+        renameAction={vi.fn(async () => success(draft))}
+        saveAction={saveAction}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Name", { exact: true }), {
+      target: { value: "Ada Lovelace" },
+    });
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+
+    await act(async () => {
+      vi.advanceTimersByTime(799);
+    });
+    expect(saveAction).not.toHaveBeenCalled();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1);
+      await Promise.resolve();
+    });
+
+    expect(saveAction).toHaveBeenCalledWith({
+      id: draft.id,
+      expectedUpdatedAt: draft.updatedAt,
+      general: { ...draft.general, name: "Ada Lovelace" },
+    });
+    expect(screen.getByText("Saved", { exact: true })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("Name", { exact: true }), {
+      target: { value: "Ada Byron" },
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(800);
+      await Promise.resolve();
+    });
+
+    expect(saveAction).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Temporary save failure")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await Promise.resolve();
+    });
+
+    expect(saveAction).toHaveBeenCalledTimes(3);
+    expect(screen.getByText("Saved", { exact: true })).toBeTruthy();
+  });
+});

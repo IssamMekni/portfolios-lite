@@ -93,6 +93,11 @@ export async function getDraftById(
   return data ? mapDraft(data) : null;
 }
 
+export async function getAvatarPublicUrl(path: string): Promise<string> {
+  const supabase = await createSupabaseServerClient<Database>();
+  return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}
+
 export async function createDraft(
   userId: string,
   input: DraftFields,
@@ -109,6 +114,28 @@ export async function createDraft(
 
   return {
     draft: data ? mapDraft(data) : null,
+    error,
+  };
+}
+
+export async function saveDraftGeneral(
+  userId: string,
+  draftId: string,
+  expectedUpdatedAt: string,
+  general: Draft["general"],
+): Promise<{ updatedAt: string | null; error: PostgrestError | null }> {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { data, error } = await supabase
+    .from("drafts")
+    .update({ general })
+    .eq("user_id", userId)
+    .eq("id", draftId)
+    .eq("updated_at", expectedUpdatedAt)
+    .select("updated_at")
+    .maybeSingle();
+
+  return {
+    updatedAt: data?.updated_at ?? null,
     error,
   };
 }

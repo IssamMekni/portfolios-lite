@@ -1,24 +1,27 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { sanitizeNextPath } from "@/features/auth/auth-redirect";
+import * as previewAccessService from "@/features/drafts/preview-access.service";
 
 function redirectWithSessionCookies(
   response: NextResponse,
   destination: URL,
 ) {
-  const redirectResponse = NextResponse.redirect(destination);
+  return withSessionCookies(response, NextResponse.redirect(destination));
+}
 
+function withSessionCookies(response: NextResponse, destination: NextResponse) {
   for (const cookie of response.cookies.getAll()) {
-    redirectResponse.cookies.set(cookie);
+    destination.cookies.set(cookie);
   }
   for (const headerName of ["cache-control", "expires", "pragma"]) {
     const value = response.headers.get(headerName);
     if (value) {
-      redirectResponse.headers.set(headerName, value);
+      destination.headers.set(headerName, value);
     }
   }
 
-  return redirectResponse;
+  return destination;
 }
 
 export async function refreshSupabaseSession(request: NextRequest) {
@@ -62,9 +65,15 @@ export async function refreshSupabaseSession(request: NextRequest) {
     pathname === "/dashboard" || pathname.startsWith("/dashboard/");
   const isOnboardingRoute =
     pathname === "/onboarding" || pathname.startsWith("/onboarding/");
+  const isDraftPreviewRoute =
+    pathname.startsWith("/preview/") &&
+    !pathname.startsWith("/preview/sample/");
   const isAuthRoute = pathname === "/login" || pathname === "/signup";
 
-  if (!data?.claims?.sub && (isDashboardRoute || isOnboardingRoute)) {
+  if (
+    !data?.claims?.sub &&
+    (isDashboardRoute || isOnboardingRoute || isDraftPreviewRoute)
+  ) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
@@ -73,6 +82,41 @@ export async function refreshSupabaseSession(request: NextRequest) {
       sanitizeNextPath(`${pathname}${request.nextUrl.search}`),
     );
     return redirectWithSessionCookies(response, loginUrl);
+  }
+
+  if (isDraftPreviewRoute && data?.claims?.sub) {
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+    if (sessionError) {
+      throw sessionError;
+    }
+
+    const draftId = pathname.split("/")[2] ?? "";
+    if (!sessionData.session?.access_token) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "";
+      loginUrl.searchParams.set(
+        "next",
+        sanitizeNextPath(`${pathname}${request.nextUrl.search}`),
+      );
+      return redirectWithSessionCookies(response, loginUrl);
+    }
+
+    const ownsDraft = await previewAccessService.userOwnsDraftPreview(
+      data.claims.sub,
+      draftId,
+      sessionData.session.access_token,
+    );
+    if (!ownsDraft) {
+      return withSessionCookies(
+        response,
+        new NextResponse("Not Found", {
+          headers: { "Cache-Control": "private, no-store" },
+          status: 404,
+        }),
+      );
+    }
   }
 
   if (data?.claims?.sub && isAuthRoute) {

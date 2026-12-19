@@ -1,0 +1,78 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import * as authService from "@/features/auth/auth.service";
+import { DraftEditor } from "@/features/drafts/components/draft-editor";
+import { draftIdSchema } from "@/features/drafts/drafts.schema";
+import * as draftsService from "@/features/drafts/drafts.service";
+import {
+  copyDraftGeneralAction,
+  renameDraftAction,
+  saveDraftGeneralAction,
+} from "@/app/portfolios/actions";
+
+export const metadata: Metadata = {
+  title: "Edit portfolio",
+  robots: { index: false, follow: false },
+};
+
+type EditorPageProps = {
+  params: Promise<{ draftId: string }>;
+};
+
+async function EditorContent({ params }: EditorPageProps) {
+  const { draftId } = await params;
+  const parsedId = draftIdSchema.safeParse(draftId);
+  if (!parsedId.success) {
+    notFound();
+  }
+
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    if (currentUser.error.code === "UNAUTHENTICATED") {
+      redirect(
+        `/login?next=%2Fdashboard%2Fportfolios%2F${parsedId.data}%2Fedit`,
+      );
+    }
+    throw new Error(currentUser.error.message);
+  }
+
+  const result = await draftsService.getDraftForEditor(
+    currentUser.data.user.id,
+    parsedId.data,
+  );
+  if (!result.ok) {
+    if (result.error.code === "NOT_FOUND") {
+      notFound();
+    }
+    throw new Error(result.error.message);
+  }
+
+  return (
+    <DraftEditor
+      avatarUrl={result.data.avatarUrl}
+      copyAction={copyDraftGeneralAction}
+      draft={result.data.draft}
+      renameAction={renameDraftAction}
+      saveAction={saveDraftGeneralAction}
+    />
+  );
+}
+
+export default function EditorPage(props: EditorPageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main
+          aria-label="Loading portfolio editor"
+          className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center bg-surface text-sm text-ink-muted"
+          role="status"
+        >
+          Loading editor…
+        </main>
+      }
+    >
+      <EditorContent params={props.params} />
+    </Suspense>
+  );
+}

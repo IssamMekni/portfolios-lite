@@ -4,16 +4,22 @@ import * as profilesService from "@/features/profiles/profiles.service";
 import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
 import * as draftsRepository from "./drafts.repository";
 import * as draftsService from "./drafts.service";
-import { createDraftSchema, type Draft } from "./drafts.schema";
+import {
+  createDraftSchema,
+  saveDraftGeneralSchema,
+  type Draft,
+} from "./drafts.schema";
 
 vi.mock("./drafts.repository", () => ({
   createDraft: vi.fn(),
   deleteDraft: vi.fn(),
   duplicateDraft: vi.fn(),
+  getAvatarPublicUrl: vi.fn(),
   getDraftById: vi.fn(),
   getDraftCount: vi.fn(),
   listDrafts: vi.fn(),
   renameDraft: vi.fn(),
+  saveDraftGeneral: vi.fn(),
 }));
 
 vi.mock("@/features/profiles/profiles.service", () => ({
@@ -44,6 +50,130 @@ function makeDraft(overrides: Partial<Draft> = {}): Draft {
 describe("drafts service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("loads an owned draft and its avatar URL for editing", async () => {
+    const draft = makeDraft({
+      general: generalInfoDraftSchema.parse({ avatarPath: `${userId}/avatar.png` }),
+    });
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+    vi.mocked(draftsRepository.getAvatarPublicUrl).mockResolvedValue(
+      "https://example.supabase.co/storage/v1/object/public/avatars/avatar.png",
+    );
+
+    const result = await draftsService.getDraftForEditor(userId, draft.id);
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        draft,
+        avatarUrl:
+          "https://example.supabase.co/storage/v1/object/public/avatars/avatar.png",
+      },
+    });
+    expect(draftsRepository.getDraftById).toHaveBeenCalledWith(
+      userId,
+      draft.id,
+    );
+    expect(draftsRepository.getAvatarPublicUrl).toHaveBeenCalledWith(
+      `${userId}/avatar.png`,
+    );
+  });
+
+  it("reports missing drafts and does not resolve an avatar URL", async () => {
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(null);
+
+    const result = await draftsService.getDraftForEditor(userId, "missing");
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+    expect(draftsRepository.getAvatarPublicUrl).not.toHaveBeenCalled();
+  });
+
+  it("saves only when the expected version matches", async () => {
+    const input = saveDraftGeneralSchema.parse({
+      id: makeDraft().id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      general: { name: "Ada" },
+    });
+    vi.mocked(draftsRepository.saveDraftGeneral).mockResolvedValue({
+      updatedAt: "2026-12-18T00:00:01.000Z",
+      error: null,
+    });
+
+    const result = await draftsService.saveDraftGeneral(userId, input);
+
+    expect(result).toEqual({
+      ok: true,
+      data: { updatedAt: "2026-12-18T00:00:01.000Z" },
+    });
+    expect(draftsRepository.saveDraftGeneral).toHaveBeenCalledWith(
+      userId,
+      input.id,
+      input.expectedUpdatedAt,
+      input.general,
+    );
+  });
+
+  it("distinguishes a stale draft from a draft the user does not own", async () => {
+    const input = saveDraftGeneralSchema.parse({
+      id: makeDraft().id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      general: {},
+    });
+    vi.mocked(draftsRepository.saveDraftGeneral).mockResolvedValue({
+      updatedAt: null,
+      error: null,
+    });
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(makeDraft());
+
+    const conflict = await draftsService.saveDraftGeneral(userId, input);
+    expect(conflict).toMatchObject({
+      ok: false,
+      error: { code: "CONFLICT" },
+    });
+
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(null);
+    const missing = await draftsService.saveDraftGeneral(userId, input);
+    expect(missing).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+  });
+
+  it("copies the latest main profile into an owned draft", async () => {
+    const general = generalInfoDraftSchema.parse({
+      name: "Ada Lovelace",
+      headline: "Engineer",
+    });
+    vi.mocked(profilesService.getProfile).mockResolvedValue(
+      success({ id: userId, username: null, general }),
+    );
+    vi.mocked(draftsRepository.saveDraftGeneral).mockResolvedValue({
+      updatedAt: "2026-12-18T00:00:01.000Z",
+      error: null,
+    });
+
+    const result = await draftsService.copyDraftGeneralFromProfile(userId, {
+      id: makeDraft().id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        updatedAt: "2026-12-18T00:00:01.000Z",
+        general,
+      },
+    });
+    expect(draftsRepository.saveDraftGeneral).toHaveBeenCalledWith(
+      userId,
+      makeDraft().id,
+      "2026-12-18T00:00:00.000Z",
+      general,
+    );
   });
 
   it("copies the current main-profile general information on creation", async () => {

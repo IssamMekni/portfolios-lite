@@ -7,11 +7,18 @@ import {
 import * as draftsRepository from "./drafts.repository";
 import { MAX_DRAFTS_PER_USER } from "./drafts.constants";
 import type {
+  DraftCopyResult,
   DeleteDraftResult,
+  DraftEditorDataResult,
   DraftListResult,
   DraftResult,
+  DraftSaveResult,
 } from "./drafts.types";
-import type { DraftInput } from "./drafts.schema";
+import type {
+  CopyDraftGeneralInput,
+  DraftInput,
+  SaveDraftGeneralInput,
+} from "./drafts.schema";
 
 function isLimitError(error: { code: string; message: string }) {
   return error.code === "23514" && error.message === "Portfolio limit reached";
@@ -19,6 +26,73 @@ function isLimitError(error: { code: string; message: string }) {
 
 export async function listDrafts(userId: string): Promise<DraftListResult> {
   return success(await draftsRepository.listDrafts(userId));
+}
+
+export async function getDraftForEditor(
+  userId: string,
+  draftId: string,
+): Promise<DraftEditorDataResult> {
+  const draft = await draftsRepository.getDraftById(userId, draftId);
+  if (!draft) {
+    return failure("NOT_FOUND", "This portfolio could not be found.");
+  }
+
+  const avatarUrl = draft.general.avatarPath
+    ? await draftsRepository.getAvatarPublicUrl(draft.general.avatarPath)
+    : null;
+
+  return success({ draft, avatarUrl });
+}
+
+export async function saveDraftGeneral(
+  userId: string,
+  input: SaveDraftGeneralInput,
+): Promise<DraftSaveResult> {
+  const { updatedAt, error } = await draftsRepository.saveDraftGeneral(
+    userId,
+    input.id,
+    input.expectedUpdatedAt,
+    input.general,
+  );
+  if (error) {
+    throw error;
+  }
+  if (updatedAt) {
+    return success({ updatedAt });
+  }
+
+  const draft = await draftsRepository.getDraftById(userId, input.id);
+  if (!draft) {
+    return failure("NOT_FOUND", "This portfolio could not be found.");
+  }
+
+  return failure(
+    "CONFLICT",
+    "This portfolio was changed in another tab. Reload to continue.",
+  );
+}
+
+export async function copyDraftGeneralFromProfile(
+  userId: string,
+  input: CopyDraftGeneralInput,
+): Promise<DraftCopyResult> {
+  const profile = await profilesService.getProfile(userId);
+  if (!profile.ok) {
+    return profile;
+  }
+
+  const result = await saveDraftGeneral(userId, {
+    ...input,
+    general: profile.data.general,
+  });
+  if (!result.ok) {
+    return result;
+  }
+
+  return success({
+    updatedAt: result.data.updatedAt,
+    general: profile.data.general,
+  });
 }
 
 export async function createDraft(

@@ -49,6 +49,24 @@ test("creates, renames, duplicates, and deletes portfolios", async ({
     await page.getByLabel("Portfolio name").fill(firstName);
     await page.getByRole("button", { name: "Create portfolio" }).click();
     await expect(page).toHaveURL(/\/dashboard\/portfolios\/[0-9a-f-]+\/edit$/);
+    await expect(
+      page.getByRole("heading", { name: "Edit portfolio" }),
+    ).toBeVisible();
+
+    await page.getByLabel("Name", { exact: true }).fill("E2E preview name");
+    const preview = page.frameLocator(
+      'iframe[title="Live portfolio preview"]',
+    );
+    await expect(
+      preview.getByRole("heading", { name: "E2E preview name" }),
+    ).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
+    await page.reload();
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      "E2E preview name",
+    );
 
     await page.goto("/dashboard/portfolios");
     let portfolio = page

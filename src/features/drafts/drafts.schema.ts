@@ -1,5 +1,8 @@
 import { z } from "zod";
-import type { GeneralInfo } from "@/features/profiles/profiles.schema";
+import {
+  generalInfoDraftSchema,
+  type GeneralInfo,
+} from "@/features/profiles/profiles.schema";
 
 export const draftNameSchema = z
   .string()
@@ -28,7 +31,20 @@ export const duplicateDraftSchema = z.object({
 
 export const deleteDraftSchema = z.object({ id: draftIdSchema });
 
+export const saveDraftGeneralSchema = z.object({
+  id: draftIdSchema,
+  expectedUpdatedAt: z.iso.datetime(),
+  general: generalInfoDraftSchema,
+});
+
+export const copyDraftGeneralSchema = z.object({
+  id: draftIdSchema,
+  expectedUpdatedAt: z.iso.datetime(),
+});
+
 export type DraftInput = z.infer<typeof createDraftSchema>;
+export type SaveDraftGeneralInput = z.infer<typeof saveDraftGeneralSchema>;
+export type CopyDraftGeneralInput = z.infer<typeof copyDraftGeneralSchema>;
 export type TemplateId = z.infer<typeof templateIdSchema>;
 export type Draft = {
   id: string;
