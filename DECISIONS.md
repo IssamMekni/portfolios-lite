@@ -83,3 +83,7 @@ Playwright starts Next.js with `PLAYWRIGHT_TEST=1` so the development indicator 
 ## 2026-12-19 - Per-portfolio project references
 
 Portfolio Projects tabs reuse the existing `draft_projects` table; project content remains shared in the user's library, while draft references own their independent order. Reordering uses one bulk upsert after service-level ownership and set validation, so Phase 4.3 needs no schema migration.
+
+## 2026-12-19 - Template selection fallback
+
+Draft reads resolve stored template IDs through the registry, which warns and falls back to Paper for unknown values. Stored options are normalized to the resolved template's registered choices, while saves validate the selected template's exact option keys and choices.

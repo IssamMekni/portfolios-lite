@@ -4,7 +4,11 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
-import { templateIdSchema, type Draft, type TemplateId } from "./drafts.schema";
+import {
+  getTemplate,
+  normalizeTemplateOptions,
+} from "@/features/templates/registry";
+import { type Draft, type TemplateId } from "./drafts.schema";
 import { z } from "zod";
 
 type DraftRow = Database["public"]["Tables"]["drafts"]["Row"];
@@ -12,12 +16,16 @@ type DraftRow = Database["public"]["Tables"]["drafts"]["Row"];
 const templateOptionsSchema = z.record(z.string(), z.string());
 
 function mapDraft(row: DraftRow): Draft {
+  const template = getTemplate(row.template_id);
   return {
     id: row.id,
     userId: row.user_id,
     name: row.name,
-    templateId: templateIdSchema.parse(row.template_id),
-    templateOptions: templateOptionsSchema.parse(row.template_options),
+    templateId: template.id,
+    templateOptions: normalizeTemplateOptions(
+      template,
+      templateOptionsSchema.parse(row.template_options),
+    ),
     general: generalInfoDraftSchema.parse(row.general),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -194,6 +202,32 @@ export async function saveDraftGeneral(
   const { data, error } = await supabase
     .from("drafts")
     .update({ general })
+    .eq("user_id", userId)
+    .eq("id", draftId)
+    .eq("updated_at", expectedUpdatedAt)
+    .select("updated_at")
+    .maybeSingle();
+
+  return {
+    updatedAt: data?.updated_at ?? null,
+    error,
+  };
+}
+
+export async function saveDraftTemplate(
+  userId: string,
+  draftId: string,
+  expectedUpdatedAt: string,
+  templateId: TemplateId,
+  templateOptions: Record<string, string>,
+): Promise<{ updatedAt: string | null; error: PostgrestError | null }> {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { data, error } = await supabase
+    .from("drafts")
+    .update({
+      template_id: templateId,
+      template_options: templateOptions,
+    })
     .eq("user_id", userId)
     .eq("id", draftId)
     .eq("updated_at", expectedUpdatedAt)

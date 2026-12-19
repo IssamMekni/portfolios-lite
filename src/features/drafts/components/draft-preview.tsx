@@ -20,7 +20,9 @@ export function DraftPreview({
   templateId,
 }: DraftPreviewProps) {
   const [data, setData] = useState(initialData);
-  const Template = getTemplate(templateId).Component;
+  const [activeTemplateId, setActiveTemplateId] = useState(templateId);
+  const [activeOptions, setActiveOptions] = useState(options);
+  const Template = getTemplate(activeTemplateId).Component;
 
   useEffect(() => {
     function handleMessage(event: MessageEvent<unknown>) {
@@ -35,6 +37,8 @@ export function DraftPreview({
       const parsed = parseDraftPreviewUpdate(event.data);
       if (parsed.success) {
         setData(parsed.data.data);
+        setActiveTemplateId(parsed.data.templateId);
+        setActiveOptions(parsed.data.options);
       }
     }
 
@@ -51,7 +55,7 @@ export function DraftPreview({
 
   return (
     <main className="min-h-screen bg-canvas">
-      <Template data={data} options={options} />
+      <Template data={data} options={activeOptions} />
     </main>
   );
 }

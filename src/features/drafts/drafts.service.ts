@@ -5,6 +5,7 @@ import * as projectsService from "@/features/projects/projects.service";
 import type { Project } from "@/features/projects/projects.schema";
 import type { SaveProjectResult } from "@/features/projects/projects.types";
 import {
+  areTemplateOptionsValid,
   getDefaultTemplateOptions,
   getTemplate,
 } from "@/features/templates/registry";
@@ -18,6 +19,7 @@ import type {
   DraftProjectListResult,
   DraftResult,
   DraftSaveResult,
+  DraftTemplateSaveResult,
 } from "./drafts.types";
 import type {
   CopyDraftGeneralInput,
@@ -26,6 +28,7 @@ import type {
   DraftInput,
   ReorderDraftProjectsInput,
   SaveDraftProjectInput,
+  SaveDraftTemplateInput,
   SaveDraftGeneralInput,
 } from "./drafts.schema";
 
@@ -313,6 +316,40 @@ export async function saveDraftGeneral(
     input.id,
     input.expectedUpdatedAt,
     input.general,
+  );
+  if (error) {
+    throw error;
+  }
+  if (updatedAt) {
+    return success({ updatedAt });
+  }
+
+  const draft = await draftsRepository.getDraftById(userId, input.id);
+  if (!draft) {
+    return failure("NOT_FOUND", "This portfolio could not be found.");
+  }
+
+  return failure(
+    "CONFLICT",
+    "This portfolio was changed in another tab. Reload to continue.",
+  );
+}
+
+export async function saveDraftTemplate(
+  userId: string,
+  input: SaveDraftTemplateInput,
+): Promise<DraftTemplateSaveResult> {
+  const template = getTemplate(input.templateId);
+  if (!areTemplateOptionsValid(template, input.templateOptions)) {
+    return failure("VALIDATION", "Choose a valid option for this template.");
+  }
+
+  const { updatedAt, error } = await draftsRepository.saveDraftTemplate(
+    userId,
+    input.id,
+    input.expectedUpdatedAt,
+    template.id,
+    input.templateOptions,
   );
   if (error) {
     throw error;

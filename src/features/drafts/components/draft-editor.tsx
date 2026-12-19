@@ -27,17 +27,20 @@ import type {
   DraftProjectListResult,
   DraftResult,
   DraftSaveResult,
+  DraftTemplateSaveResult,
 } from "../drafts.types";
-import type { Draft } from "../drafts.schema";
+import type { Draft, TemplateId } from "../drafts.schema";
 import { toDraftPreviewData } from "../preview-message.schema";
 import { DraftContentForm } from "./draft-content-form";
 import { DraftPreviewFrame } from "./draft-preview-frame";
 import * as avatarsService from "../avatars.service";
 import { DraftProjectsTab } from "./draft-projects-tab";
+import { DraftTemplateTab } from "./draft-template-tab";
 
 type SaveAction = (value: unknown) => Promise<DraftSaveResult>;
 type CopyAction = (value: unknown) => Promise<DraftCopyResult>;
 type RenameAction = (value: unknown) => Promise<DraftResult>;
+type SaveTemplateAction = (value: unknown) => Promise<DraftTemplateSaveResult>;
 
 type DraftEditorProps = {
   avatarUrl: string | null;
@@ -51,6 +54,7 @@ type DraftEditorProps = {
   reorderProjectsAction: (value: unknown) => Promise<DraftProjectListResult>;
   renameAction: RenameAction;
   saveProjectAction: (value: unknown) => Promise<SaveProjectResult>;
+  saveTemplateAction: SaveTemplateAction;
   saveAction: SaveAction;
 };
 
@@ -73,10 +77,13 @@ export function DraftEditor({
   reorderProjectsAction,
   renameAction,
   saveProjectAction,
+  saveTemplateAction,
   saveAction,
 }: DraftEditorProps) {
   const [general, setGeneral] = useState(draft.general);
   const [draftProjects, setDraftProjects] = useState(attachedProjects);
+  const [templateId, setTemplateId] = useState(draft.templateId);
+  const [templateOptions, setTemplateOptions] = useState(draft.templateOptions);
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
   const [savedRevision, setSavedRevision] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -84,7 +91,9 @@ export function DraftEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [mobileView, setMobileView] = useState<MobileView>("edit");
-  const [editorTab, setEditorTab] = useState<"content" | "projects">("content");
+  const [editorTab, setEditorTab] = useState<
+    "content" | "projects" | "template"
+  >("content");
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -99,6 +108,7 @@ export function DraftEditor({
   const savedRevisionRef = useRef(0);
   const statusRef = useRef<SaveStatus>("idle");
   const savingRef = useRef(false);
+  const savePromiseRef = useRef<Promise<void> | null>(null);
   const nameDirtyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -147,13 +157,66 @@ export function DraftEditor({
     }
   }, [draft.id, saveAction, setStatus]);
 
+  const runSave = useCallback(async () => {
+    if (savePromiseRef.current) {
+      await savePromiseRef.current;
+      return;
+    }
+
+    const operation = saveNow();
+    savePromiseRef.current = operation;
+    try {
+      await operation;
+    } finally {
+      if (savePromiseRef.current === operation) {
+        savePromiseRef.current = null;
+      }
+    }
+  }, [saveNow]);
+
   const flushSave = useCallback(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    void saveNow();
-  }, [saveNow]);
+    void runSave();
+  }, [runSave]);
+
+  const flushSaveAndWait = useCallback(async () => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+
+    while (
+      revisionRef.current > savedRevisionRef.current &&
+      statusRef.current !== "error" &&
+      statusRef.current !== "conflict"
+    ) {
+      await runSave();
+    }
+
+    return statusRef.current !== "error" && statusRef.current !== "conflict";
+  }, [runSave]);
+
+  const persistTemplateSelection = useCallback(
+    async (nextTemplateId: TemplateId, nextOptions: Record<string, string>) => {
+      const result = await saveTemplateAction({
+        id: draft.id,
+        expectedUpdatedAt: updatedAtRef.current,
+        templateId: nextTemplateId,
+        templateOptions: nextOptions,
+      });
+      if (result.ok) {
+        updatedAtRef.current = result.data.updatedAt;
+      } else if (result.error.code === "CONFLICT") {
+        setSaveError(result.error.message);
+        setStatus("conflict");
+      }
+      return result;
+    },
+    [draft.id, saveTemplateAction, setStatus],
+  );
 
   useEffect(() => {
     if (
@@ -169,7 +232,7 @@ export function DraftEditor({
     }
     timerRef.current = setTimeout(() => {
       timerRef.current = null;
-      void saveNow();
+      void runSave();
     }, 800);
 
     return () => {
@@ -178,7 +241,7 @@ export function DraftEditor({
         timerRef.current = null;
       }
     };
-  }, [revision, saveNow, saveStatus, savedRevision]);
+  }, [revision, runSave, saveStatus, savedRevision]);
 
   useEffect(
     () => () => {
@@ -260,6 +323,20 @@ export function DraftEditor({
   function updateAvatar(path: string | null, url: string | null) {
     setAvatarUrl(url);
     updateGeneral({ ...generalRef.current, avatarPath: path });
+  }
+
+  function updateTemplatePreview(selection: {
+    templateId: TemplateId;
+    options: Record<string, string>;
+  }) {
+    setTemplateId(selection.templateId);
+    setTemplateOptions(selection.options);
+  }
+
+  async function openTemplateTab() {
+    if (await flushSaveAndWait()) {
+      setEditorTab("template");
+    }
   }
 
   function applySavedGeneral(next: GeneralInfo, nextUpdatedAt: string) {
@@ -522,6 +599,15 @@ export function DraftEditor({
               >
                 Projects ({draftProjects.length})
               </Button>
+              <Button
+                aria-pressed={editorTab === "template"}
+                onClick={() => void openTemplateTab()}
+                size="sm"
+                type="button"
+                variant={editorTab === "template" ? "secondary" : "ghost"}
+              >
+                Template
+              </Button>
             </div>
           </div>
           {editorTab === "content" ? (
@@ -560,7 +646,7 @@ export function DraftEditor({
                 userId={draft.userId}
               />
             </>
-          ) : (
+          ) : editorTab === "projects" ? (
             <DraftProjectsTab
               attachAction={attachProjectAction}
               attachedProjects={draftProjects}
@@ -573,6 +659,17 @@ export function DraftEditor({
               saveAction={saveProjectAction}
               userId={draft.userId}
             />
+          ) : (
+            <DraftTemplateTab
+              data={previewData}
+              onPreviewChange={updateTemplatePreview}
+              onSaved={(updatedAt) => {
+                updatedAtRef.current = updatedAt;
+              }}
+              options={templateOptions}
+              saveAction={persistTemplateSelection}
+              templateId={templateId}
+            />
           )}
         </section>
 
@@ -584,7 +681,8 @@ export function DraftEditor({
           <DraftPreviewFrame
             data={previewData}
             draftId={draft.id}
-            options={draft.templateOptions}
+            options={templateOptions}
+            templateId={templateId}
           />
         </div>
       </main>

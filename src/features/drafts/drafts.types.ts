@@ -14,6 +14,7 @@ export type DraftEditorData = {
 export type DraftEditorDataResult = ActionResult<DraftEditorData>;
 export type DraftProjectListResult = ActionResult<Project[]>;
 export type DraftSaveResult = ActionResult<{ updatedAt: string }>;
+export type DraftTemplateSaveResult = ActionResult<{ updatedAt: string }>;
 export type DraftCopyResult = ActionResult<{
   updatedAt: string;
   general: GeneralInfo;

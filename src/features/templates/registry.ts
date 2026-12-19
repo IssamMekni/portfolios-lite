@@ -41,3 +41,30 @@ export function getDefaultTemplateOptions(template: TemplateConfig) {
     template.options.map((option) => [option.id, option.defaultChoice]),
   );
 }
+
+export function normalizeTemplateOptions(
+  template: TemplateConfig,
+  options: Record<string, string>,
+) {
+  return Object.fromEntries(
+    template.options.map((option) => {
+      const selectedChoice = option.choices.find(
+        (choice) => choice.id === options[option.id],
+      );
+
+      return [option.id, selectedChoice?.id ?? option.defaultChoice];
+    }),
+  );
+}
+
+export function areTemplateOptionsValid(
+  template: TemplateConfig,
+  options: Record<string, string>,
+) {
+  return (
+    Object.keys(options).length === template.options.length &&
+    template.options.every((option) =>
+      option.choices.some((choice) => choice.id === options[option.id]),
+    )
+  );
+}

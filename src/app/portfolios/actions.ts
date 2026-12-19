@@ -15,6 +15,7 @@ import {
   renameDraftSchema,
   saveDraftProjectSchema,
   saveDraftGeneralSchema,
+  saveDraftTemplateSchema,
 } from "@/features/drafts/drafts.schema";
 import type {
   DraftCopyResult,
@@ -22,6 +23,7 @@ import type {
   DraftProjectListResult,
   DraftSaveResult,
   DraftResult,
+  DraftTemplateSaveResult,
 } from "@/features/drafts/drafts.types";
 import type { SaveProjectResult } from "@/features/projects/projects.types";
 import type { ActionResult } from "@/lib/result";
@@ -75,6 +77,30 @@ export async function saveDraftGeneralAction(
   }
 
   const result = await draftsService.saveDraftGeneral(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath(`/dashboard/portfolios/${parsed.data.id}/edit`);
+    revalidatePath(`/preview/${parsed.data.id}`);
+  }
+  return result;
+}
+
+export async function saveDraftTemplateAction(
+  value: unknown,
+): Promise<DraftTemplateSaveResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = saveDraftTemplateSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.saveDraftTemplate(
     currentUser.data.user.id,
     parsed.data,
   );

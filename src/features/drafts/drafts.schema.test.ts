@@ -3,6 +3,7 @@ import {
   createDraftSchema,
   draftNameSchema,
   saveDraftGeneralSchema,
+  saveDraftTemplateSchema,
   templateIdSchema,
 } from "./drafts.schema";
 
@@ -42,5 +43,24 @@ describe("draft schemas", () => {
       general: {},
     });
     expect(staleShape.success).toBe(false);
+  });
+
+  it("validates the draft template save payload shape", () => {
+    expect(
+      saveDraftTemplateSchema.safeParse({
+        id: "22222222-2222-4222-8222-222222222222",
+        expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+        templateId: "console",
+        templateOptions: { accent: "sky" },
+      }).success,
+    ).toBe(true);
+    expect(
+      saveDraftTemplateSchema.safeParse({
+        id: "22222222-2222-4222-8222-222222222222",
+        expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+        templateId: "paper",
+        templateOptions: { accent: 7 },
+      }).success,
+    ).toBe(false);
   });
 });

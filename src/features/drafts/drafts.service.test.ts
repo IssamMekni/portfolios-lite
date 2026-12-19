@@ -4,6 +4,7 @@ import * as profilesService from "@/features/profiles/profiles.service";
 import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
 import * as projectsService from "@/features/projects/projects.service";
 import type { Project } from "@/features/projects/projects.schema";
+import * as templateRegistry from "@/features/templates/registry";
 import * as draftsRepository from "./drafts.repository";
 import * as draftsService from "./drafts.service";
 import {
@@ -27,6 +28,7 @@ vi.mock("./drafts.repository", () => ({
   listDrafts: vi.fn(),
   renameDraft: vi.fn(),
   saveDraftGeneral: vi.fn(),
+  saveDraftTemplate: vi.fn(),
 }));
 
 vi.mock("@/features/profiles/profiles.service", () => ({
@@ -40,6 +42,7 @@ vi.mock("@/features/projects/projects.service", () => ({
 }));
 
 vi.mock("@/features/templates/registry", () => ({
+  areTemplateOptionsValid: vi.fn(() => true),
   getDefaultTemplateOptions: vi.fn(() => ({ accent: "terracotta" })),
   getTemplate: vi.fn((id: "paper" | "console") => ({ id })),
 }));
@@ -82,6 +85,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
 describe("drafts service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(templateRegistry.areTemplateOptionsValid).mockReturnValue(true);
   });
 
   it("loads an owned draft and its avatar URL for editing", async () => {
@@ -275,6 +279,72 @@ describe("drafts service", () => {
       input.expectedUpdatedAt,
       input.general,
     );
+  });
+
+  it("saves a registered template and its options with optimistic concurrency", async () => {
+    const input = {
+      id: makeDraft().id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      templateId: "console" as const,
+      templateOptions: { accent: "sky" },
+    };
+    vi.mocked(draftsRepository.saveDraftTemplate).mockResolvedValue({
+      updatedAt: "2026-12-18T00:00:01.000Z",
+      error: null,
+    });
+
+    const result = await draftsService.saveDraftTemplate(userId, input);
+
+    expect(result).toEqual({
+      ok: true,
+      data: { updatedAt: "2026-12-18T00:00:01.000Z" },
+    });
+    expect(draftsRepository.saveDraftTemplate).toHaveBeenCalledWith(
+      userId,
+      input.id,
+      input.expectedUpdatedAt,
+      input.templateId,
+      input.templateOptions,
+    );
+    expect(templateRegistry.areTemplateOptionsValid).toHaveBeenCalledOnce();
+  });
+
+  it("rejects template options not registered for the selected template", async () => {
+    vi.mocked(templateRegistry.areTemplateOptionsValid).mockReturnValue(false);
+
+    const result = await draftsService.saveDraftTemplate(userId, {
+      id: makeDraft().id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      templateId: "paper",
+      templateOptions: { accent: "sky" },
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "VALIDATION" },
+    });
+    expect(draftsRepository.saveDraftTemplate).not.toHaveBeenCalled();
+  });
+
+  it("reports a conflict when the draft changed before a template save", async () => {
+    const draft = makeDraft();
+    vi.mocked(draftsRepository.saveDraftTemplate).mockResolvedValue({
+      updatedAt: null,
+      error: null,
+    });
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+
+    const result = await draftsService.saveDraftTemplate(userId, {
+      id: draft.id,
+      expectedUpdatedAt: "2026-12-18T00:00:00.000Z",
+      templateId: "paper",
+      templateOptions: { accent: "vermilion" },
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "CONFLICT" },
+    });
   });
 
   it("distinguishes a stale draft from a draft the user does not own", async () => {

@@ -41,6 +41,13 @@ export const saveDraftGeneralSchema = z.object({
   general: generalInfoDraftSchema,
 });
 
+export const saveDraftTemplateSchema = z.object({
+  id: draftIdSchema,
+  expectedUpdatedAt: z.iso.datetime(),
+  templateId: templateIdSchema,
+  templateOptions: z.record(z.string(), z.string()),
+});
+
 export const copyDraftGeneralSchema = z.object({
   id: draftIdSchema,
   expectedUpdatedAt: z.iso.datetime(),
@@ -68,6 +75,7 @@ export const saveDraftProjectSchema = z.object({
 
 export type DraftInput = z.infer<typeof createDraftSchema>;
 export type SaveDraftGeneralInput = z.infer<typeof saveDraftGeneralSchema>;
+export type SaveDraftTemplateInput = z.infer<typeof saveDraftTemplateSchema>;
 export type CopyDraftGeneralInput = z.infer<typeof copyDraftGeneralSchema>;
 export type DraftProjectInput = z.infer<typeof draftProjectSchema>;
 export type ReorderDraftProjectsInput = z.infer<

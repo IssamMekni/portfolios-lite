@@ -14,6 +14,7 @@ import {
   renameDraftAction,
   saveAttachedDraftProjectAction,
   saveDraftGeneralAction,
+  saveDraftTemplateAction,
 } from "@/app/portfolios/actions";
 
 export const metadata: Metadata = {
@@ -66,6 +67,7 @@ async function EditorContent({ params }: EditorPageProps) {
       reorderProjectsAction={reorderDraftProjectsAction}
       renameAction={renameDraftAction}
       saveProjectAction={saveAttachedDraftProjectAction}
+      saveTemplateAction={saveDraftTemplateAction}
       saveAction={saveDraftGeneralAction}
     />
   );

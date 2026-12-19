@@ -6,6 +6,7 @@ import {
   isDraftPreviewReady,
   type DraftPreviewData,
 } from "../preview-message.schema";
+import type { TemplateId } from "../drafts.schema";
 
 type PreviewDevice = "desktop" | "mobile";
 
@@ -13,12 +14,14 @@ type DraftPreviewFrameProps = {
   data: DraftPreviewData;
   draftId: string;
   options: Record<string, string>;
+  templateId: TemplateId;
 };
 
 export function DraftPreviewFrame({
   data,
   draftId,
   options,
+  templateId,
 }: DraftPreviewFrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -30,10 +33,10 @@ export function DraftPreviewFrame({
 
   const sendUpdate = useCallback(() => {
     iframeRef.current?.contentWindow?.postMessage(
-      { type: "draft-preview-update", data, options },
+      { type: "draft-preview-update", data, options, templateId },
       window.location.origin,
     );
-  }, [data, options]);
+  }, [data, options, templateId]);
 
   useEffect(() => {
     const panel = panelRef.current;

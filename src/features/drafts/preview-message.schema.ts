@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { GeneralInfo } from "@/features/profiles/profiles.schema";
 import type { Project } from "@/features/projects/projects.schema";
+import { templateIdSchema } from "./drafts.schema";
 
 const templateGeneralSchema = z.object({
   name: z.string(),
@@ -41,6 +42,7 @@ export const draftPreviewOptionsSchema = z.record(z.string(), z.string());
 export const draftPreviewUpdateSchema = z.object({
   type: z.literal("draft-preview-update"),
   data: draftPreviewDataSchema,
+  templateId: templateIdSchema,
   options: draftPreviewOptionsSchema,
 });
 

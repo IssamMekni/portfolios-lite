@@ -13,6 +13,7 @@ describe("draft preview messages", () => {
         general: { name: "Ada", headline: "Engineer" },
         projects: [],
       },
+      templateId: "paper",
       options: { accent: "vermilion" },
     });
     expect(parsed.success).toBe(true);
@@ -20,6 +21,18 @@ describe("draft preview messages", () => {
       parseDraftPreviewUpdate({
         type: "draft-preview-update",
         data: { general: { name: 7 }, projects: [] },
+        templateId: "paper",
+        options: {},
+      }).success,
+    ).toBe(false);
+    expect(
+      parseDraftPreviewUpdate({
+        type: "draft-preview-update",
+        data: {
+          general: { name: "Ada", headline: "Engineer" },
+          projects: [],
+        },
+        templateId: "unknown",
         options: {},
       }).success,
     ).toBe(false);

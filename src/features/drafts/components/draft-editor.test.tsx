@@ -18,6 +18,12 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/font/google", () => ({
+  Inter: () => ({ variable: "font-inter" }),
+  JetBrains_Mono: () => ({ variable: "font-jetbrains-mono" }),
+  Newsreader: () => ({ variable: "font-newsreader" }),
+}));
+
 vi.mock("./draft-preview-frame", () => ({
   DraftPreviewFrame: () => <div aria-label="Portfolio preview" />,
 }));
@@ -69,6 +75,9 @@ describe("DraftEditor", () => {
         reorderProjectsAction={vi.fn(async () => success([] as Project[]))}
         renameAction={vi.fn(async () => success(draft))}
         saveProjectAction={vi.fn(async () =>
+          failure("UNKNOWN", "Not used in this test"),
+        )}
+        saveTemplateAction={vi.fn(async () =>
           failure("UNKNOWN", "Not used in this test"),
         )}
         saveAction={saveAction}

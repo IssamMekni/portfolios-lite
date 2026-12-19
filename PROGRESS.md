@@ -15,5 +15,6 @@
 | 4.1 feature/drafts              | done; authenticated E2E and cloud RLS verification deferred                    | feature/drafts              | -   |
 | 4.2 feature/drafts-editor       | implementation complete; authenticated E2E and cloud RLS verification deferred | feature/drafts-editor       | -   |
 | 4.3 feature/drafts-projects-tab | done; authenticated E2E and cloud RLS verification deferred                    | feature/drafts-projects-tab | -   |
+| 4.4 feature/drafts-template-tab | done; authenticated E2E and cloud RLS verification deferred                    | feature/drafts-template-tab | -   |
 
-**Next:** 4.4 feature/drafts-template-tab. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.
+**Next:** 5.1 feature/publishing. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.

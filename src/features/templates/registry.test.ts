@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  areTemplateOptionsValid,
   getDefaultTemplateOptions,
   getTemplate,
+  normalizeTemplateOptions,
   templates,
 } from "./registry";
 
@@ -38,5 +40,28 @@ describe("template registry", () => {
 
     expect(getTemplate("unknown")).toBe(fallback);
     expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("normalizes unknown stored templates and invalid option choices", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const template = getTemplate("unknown");
+
+    expect(template.id).toBe("paper");
+    expect(normalizeTemplateOptions(template, { accent: "violet" })).toEqual({
+      accent: "vermilion",
+    });
+  });
+
+  it("accepts only registered choices with the exact option keys", () => {
+    const paper = getTemplate("paper");
+
+    expect(areTemplateOptionsValid(paper, { accent: "forest" })).toBe(true);
+    expect(areTemplateOptionsValid(paper, { accent: "violet" })).toBe(false);
+    expect(
+      areTemplateOptionsValid(paper, {
+        accent: "forest",
+        unknown: "choice",
+      }),
+    ).toBe(false);
   });
 });
