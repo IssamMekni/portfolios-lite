@@ -10,4 +10,5 @@ export type SaveProjectResult = ActionResult<{
 
 export type DeleteProjectResult = ActionResult<{
   imageCleanupWarning: boolean;
+  portfolioUsageCount: number;
 }>;

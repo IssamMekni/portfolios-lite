@@ -9,6 +9,7 @@ vi.mock("./projects.repository", () => ({
   deleteProject: vi.fn(),
   getProjectById: vi.fn(),
   getProjectCount: vi.fn(),
+  getProjectUsageCount: vi.fn(),
   listProjects: vi.fn(),
   removeProjectImage: vi.fn(),
   reorderProjects: vi.fn(),
@@ -27,6 +28,7 @@ function makeProject(overrides: Partial<Project> = {}): Project {
     repoUrl: "",
     imagePath: null,
     imageUrl: null,
+    usageCount: 0,
     tags: [],
     position: 0,
     createdAt: "2026-12-18T00:00:00.000Z",
@@ -134,8 +136,7 @@ describe("projects service", () => {
   });
 
   it("reports storage cleanup failures after a successful project update", async () => {
-    const oldImagePath =
-      `${userId}/44444444-4444-4444-8444-444444444444.jpg`;
+    const oldImagePath = `${userId}/44444444-4444-4444-8444-444444444444.jpg`;
     const existing = makeProject({
       imagePath: oldImagePath,
       imageUrl: "https://example.com/old.jpg",
@@ -146,6 +147,7 @@ describe("projects service", () => {
       project: updated,
       error: null,
     });
+    vi.mocked(projectsRepository.getProjectUsageCount).mockResolvedValue(2);
     vi.mocked(projectsRepository.removeProjectImage).mockResolvedValue({
       error: new Error("storage unavailable"),
     });
@@ -157,10 +159,33 @@ describe("projects service", () => {
 
     expect(result).toMatchObject({
       ok: true,
-      data: { project: updated, imageCleanupWarning: true },
+      data: {
+        project: { ...updated, usageCount: 2 },
+        imageCleanupWarning: true,
+      },
     });
     expect(projectsRepository.removeProjectImage).toHaveBeenCalledWith(
       oldImagePath,
+    );
+  });
+
+  it("reports how many portfolios use a project when it is deleted", async () => {
+    const project = makeProject();
+    vi.mocked(projectsRepository.getProjectById).mockResolvedValue(project);
+    vi.mocked(projectsRepository.getProjectUsageCount).mockResolvedValue(3);
+    vi.mocked(projectsRepository.deleteProject).mockResolvedValue({
+      deleted: true,
+      error: null,
+    });
+
+    const result = await projectsService.deleteProject(userId, project.id);
+
+    expect(result).toEqual({
+      ok: true,
+      data: { imageCleanupWarning: false, portfolioUsageCount: 3 },
+    });
+    expect(projectsRepository.getProjectUsageCount).toHaveBeenCalledWith(
+      project.id,
     );
   });
 });

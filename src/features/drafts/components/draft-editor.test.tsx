@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { failure, success } from "@/lib/result";
 import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
+import type { Project } from "@/features/projects/projects.schema";
 import type { Draft } from "../drafts.schema";
 import { DraftEditor } from "./draft-editor";
 
@@ -42,9 +43,7 @@ describe("DraftEditor", () => {
     vi.useFakeTimers();
     const saveAction = vi
       .fn()
-      .mockResolvedValueOnce(
-        success({ updatedAt: "2026-12-18T00:00:01.000Z" }),
-      )
+      .mockResolvedValueOnce(success({ updatedAt: "2026-12-18T00:00:01.000Z" }))
       .mockResolvedValueOnce(failure("UNKNOWN", "Temporary save failure"))
       .mockResolvedValueOnce(
         success({ updatedAt: "2026-12-18T00:00:02.000Z" }),
@@ -52,6 +51,7 @@ describe("DraftEditor", () => {
 
     render(
       <DraftEditor
+        attachProjectAction={vi.fn(async () => success([] as Project[]))}
         avatarUrl={null}
         copyAction={vi.fn(async () =>
           success({
@@ -59,8 +59,18 @@ describe("DraftEditor", () => {
             general: draft.general,
           }),
         )}
+        createProjectAction={vi.fn(async () =>
+          failure("UNKNOWN", "Not used in this test"),
+        )}
+        detachProjectAction={vi.fn(async () => success([] as Project[]))}
         draft={draft}
+        attachedProjects={[]}
+        projectLibrary={[]}
+        reorderProjectsAction={vi.fn(async () => success([] as Project[]))}
         renameAction={vi.fn(async () => success(draft))}
+        saveProjectAction={vi.fn(async () =>
+          failure("UNKNOWN", "Not used in this test"),
+        )}
         saveAction={saveAction}
       />,
     );

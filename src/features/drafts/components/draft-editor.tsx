@@ -20,8 +20,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { GeneralInfo } from "@/features/profiles/profiles.schema";
+import type { Project } from "@/features/projects/projects.schema";
+import type { SaveProjectResult } from "@/features/projects/projects.types";
 import type {
   DraftCopyResult,
+  DraftProjectListResult,
   DraftResult,
   DraftSaveResult,
 } from "../drafts.types";
@@ -30,6 +33,7 @@ import { toDraftPreviewData } from "../preview-message.schema";
 import { DraftContentForm } from "./draft-content-form";
 import { DraftPreviewFrame } from "./draft-preview-frame";
 import * as avatarsService from "../avatars.service";
+import { DraftProjectsTab } from "./draft-projects-tab";
 
 type SaveAction = (value: unknown) => Promise<DraftSaveResult>;
 type CopyAction = (value: unknown) => Promise<DraftCopyResult>;
@@ -37,9 +41,16 @@ type RenameAction = (value: unknown) => Promise<DraftResult>;
 
 type DraftEditorProps = {
   avatarUrl: string | null;
+  attachProjectAction: (value: unknown) => Promise<DraftProjectListResult>;
   copyAction: CopyAction;
+  createProjectAction: (value: unknown) => Promise<SaveProjectResult>;
+  detachProjectAction: (value: unknown) => Promise<DraftProjectListResult>;
   draft: Draft;
+  attachedProjects: Project[];
+  projectLibrary: Project[];
+  reorderProjectsAction: (value: unknown) => Promise<DraftProjectListResult>;
   renameAction: RenameAction;
+  saveProjectAction: (value: unknown) => Promise<SaveProjectResult>;
   saveAction: SaveAction;
 };
 
@@ -52,12 +63,20 @@ function isConflict(result: DraftSaveResult | DraftCopyResult) {
 
 export function DraftEditor({
   avatarUrl: initialAvatarUrl,
+  attachProjectAction,
   copyAction,
+  createProjectAction,
+  detachProjectAction,
   draft,
+  attachedProjects,
+  projectLibrary,
+  reorderProjectsAction,
   renameAction,
+  saveProjectAction,
   saveAction,
 }: DraftEditorProps) {
   const [general, setGeneral] = useState(draft.general);
+  const [draftProjects, setDraftProjects] = useState(attachedProjects);
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl);
   const [savedRevision, setSavedRevision] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -65,6 +84,7 @@ export function DraftEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [mobileView, setMobileView] = useState<MobileView>("edit");
+  const [editorTab, setEditorTab] = useState<"content" | "projects">("content");
   const [copyDialogOpen, setCopyDialogOpen] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -118,9 +138,7 @@ export function DraftEditor({
       savedRevisionRef.current = savingRevision;
       setSavedRevision(savingRevision);
       setFieldErrors({});
-      setStatus(
-        revisionRef.current > savingRevision ? "dirty" : "saved",
-      );
+      setStatus(revisionRef.current > savingRevision ? "dirty" : "saved");
     } catch {
       setSaveError("Couldn't save. Try again.");
       setStatus("error");
@@ -254,7 +272,9 @@ export function DraftEditor({
     setRevision(nextRevision);
     setSavedRevision(nextRevision);
     setAvatarUrl(
-      next.avatarPath ? avatarsService.getAvatarPublicUrl(next.avatarPath) : null,
+      next.avatarPath
+        ? avatarsService.getAvatarPublicUrl(next.avatarPath)
+        : null,
     );
     setFieldErrors({});
     setSaveError(null);
@@ -317,7 +337,7 @@ export function DraftEditor({
     setNameError(null);
   }
 
-  const previewData = toDraftPreviewData(general, avatarUrl);
+  const previewData = toDraftPreviewData(general, avatarUrl, draftProjects);
   const hasConflictingChanges = saveStatus === "conflict";
   const canEditPortfolioName =
     (saveStatus === "idle" || saveStatus === "saved") &&
@@ -401,12 +421,7 @@ export function DraftEditor({
           {saveStatusText}
         </p>
         {saveStatus === "error" ? (
-          <Button
-            onClick={flushSave}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
+          <Button onClick={flushSave} size="sm" type="button" variant="outline">
             Retry
           </Button>
         ) : null}
@@ -483,40 +498,82 @@ export function DraftEditor({
             flushSave();
           }}
         >
-          <div className="flex min-h-12 items-center justify-between border-b border-line px-4">
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-line px-4">
             <h1 className="text-sm font-semibold text-ink">Edit portfolio</h1>
-            <Button
-              disabled={
-                saveStatus === "saving" ||
-                hasConflictingChanges ||
-                revision > savedRevision
-              }
-              onClick={() => {
-                setCopyError(null);
-                setCopyDialogOpen(true);
-              }}
-              size="sm"
-              type="button"
-              variant="ghost"
-            >
-              Copy from main profile…
-            </Button>
+            <div aria-label="Portfolio editor sections" className="flex gap-1">
+              <Button
+                aria-pressed={editorTab === "content"}
+                onClick={() => setEditorTab("content")}
+                size="sm"
+                type="button"
+                variant={editorTab === "content" ? "secondary" : "ghost"}
+              >
+                Content
+              </Button>
+              <Button
+                aria-pressed={editorTab === "projects"}
+                onClick={() => {
+                  flushSave();
+                  setEditorTab("projects");
+                }}
+                size="sm"
+                type="button"
+                variant={editorTab === "projects" ? "secondary" : "ghost"}
+              >
+                Projects ({draftProjects.length})
+              </Button>
+            </div>
           </div>
-          {saveError ? (
-            <p className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">
-              {saveError}
-            </p>
-          ) : null}
-          <DraftContentForm
-            avatarUrl={avatarUrl}
-            disabled={hasConflictingChanges}
-            fieldErrors={fieldErrors}
-            general={general}
-            onAvatarChange={updateAvatar}
-            onChange={updateGeneral}
-            onFlush={flushSave}
-            userId={draft.userId}
-          />
+          {editorTab === "content" ? (
+            <>
+              <div className="flex justify-end px-4 pt-3">
+                <Button
+                  disabled={
+                    saveStatus === "saving" ||
+                    hasConflictingChanges ||
+                    revision > savedRevision
+                  }
+                  onClick={() => {
+                    setCopyError(null);
+                    setCopyDialogOpen(true);
+                  }}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  Copy from main profile…
+                </Button>
+              </div>
+              {saveError ? (
+                <p className="mx-4 mt-4 rounded-lg bg-danger/10 p-3 text-sm text-danger">
+                  {saveError}
+                </p>
+              ) : null}
+              <DraftContentForm
+                avatarUrl={avatarUrl}
+                disabled={hasConflictingChanges}
+                fieldErrors={fieldErrors}
+                general={general}
+                onAvatarChange={updateAvatar}
+                onChange={updateGeneral}
+                onFlush={flushSave}
+                userId={draft.userId}
+              />
+            </>
+          ) : (
+            <DraftProjectsTab
+              attachAction={attachProjectAction}
+              attachedProjects={draftProjects}
+              createAction={createProjectAction}
+              detachAction={detachProjectAction}
+              draftId={draft.id}
+              onAttachedProjectsChange={setDraftProjects}
+              projectLibrary={projectLibrary}
+              reorderAction={reorderProjectsAction}
+              saveAction={saveProjectAction}
+              userId={draft.userId}
+            />
+          )}
         </section>
 
         <div

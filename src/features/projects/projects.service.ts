@@ -1,10 +1,7 @@
 import { failure, success } from "@/lib/result";
 import * as projectsRepository from "./projects.repository";
 import { MAX_PROJECTS_PER_USER } from "./projects.constants";
-import type {
-  Project,
-  ProjectInput,
-} from "./projects.schema";
+import type { Project, ProjectInput } from "./projects.schema";
 import type {
   DeleteProjectResult,
   ProjectListResult,
@@ -49,9 +46,7 @@ async function removeOldImage(
   return Boolean(error);
 }
 
-export async function listProjects(
-  userId: string,
-): Promise<ProjectListResult> {
+export async function listProjects(userId: string): Promise<ProjectListResult> {
   return success(await projectsRepository.listProjects(userId));
 }
 
@@ -72,10 +67,7 @@ export async function saveProject(
       (await projectsRepository.getProjectCount(userId)) >=
       MAX_PROJECTS_PER_USER
     ) {
-      return failure(
-        "LIMIT_REACHED",
-        "You can add up to 30 projects.",
-      );
+      return failure("LIMIT_REACHED", "You can add up to 30 projects.");
     }
 
     const { project, error } = await projectsRepository.createProject(
@@ -83,10 +75,7 @@ export async function saveProject(
       input,
     );
     if (error && isProjectLimitError(error)) {
-      return failure(
-        "LIMIT_REACHED",
-        "You can add up to 30 projects.",
-      );
+      return failure("LIMIT_REACHED", "You can add up to 30 projects.");
     }
     if (error) {
       throw error;
@@ -117,6 +106,7 @@ export async function saveProject(
   if (!project) {
     return failure("NOT_FOUND", "This project could not be found.");
   }
+  project.usageCount = await projectsRepository.getProjectUsageCount(input.id);
 
   const imageCleanupWarning = await removeOldImage(
     userId,
@@ -131,14 +121,13 @@ export async function deleteProject(
   userId: string,
   projectId: string,
 ): Promise<DeleteProjectResult> {
-  const project = await projectsRepository.getProjectById(
-    userId,
-    projectId,
-  );
+  const project = await projectsRepository.getProjectById(userId, projectId);
   if (!project) {
     return failure("NOT_FOUND", "This project could not be found.");
   }
 
+  const portfolioUsageCount =
+    await projectsRepository.getProjectUsageCount(projectId);
   const { deleted, error } = await projectsRepository.deleteProject(
     userId,
     projectId,
@@ -151,18 +140,12 @@ export async function deleteProject(
   }
 
   return success({
-    imageCleanupWarning: await removeOldImage(
-      userId,
-      project.imagePath,
-      null,
-    ),
+    imageCleanupWarning: await removeOldImage(userId, project.imagePath, null),
+    portfolioUsageCount,
   });
 }
 
-export async function reorderProjects(
-  userId: string,
-  projectIds: string[],
-) {
+export async function reorderProjects(userId: string, projectIds: string[]) {
   const projects = await projectsRepository.listProjects(userId);
   const currentIds = new Set(projects.map((project) => project.id));
   const requestedIds = new Set(projectIds);

@@ -3,6 +3,10 @@ import {
   generalInfoDraftSchema,
   type GeneralInfo,
 } from "@/features/profiles/profiles.schema";
+import {
+  projectIdSchema,
+  saveProjectSchema,
+} from "@/features/projects/projects.schema";
 
 export const draftNameSchema = z
   .string()
@@ -42,9 +46,37 @@ export const copyDraftGeneralSchema = z.object({
   expectedUpdatedAt: z.iso.datetime(),
 });
 
+export const draftProjectSchema = z.object({
+  draftId: draftIdSchema,
+  projectId: projectIdSchema,
+});
+
+export const reorderDraftProjectsSchema = z.object({
+  draftId: draftIdSchema,
+  projectIds: z.array(projectIdSchema).max(30),
+});
+
+export const createAndAttachDraftProjectSchema = z.object({
+  draftId: draftIdSchema,
+  project: saveProjectSchema,
+});
+
+export const saveDraftProjectSchema = z.object({
+  draftId: draftIdSchema,
+  project: saveProjectSchema.extend({ id: projectIdSchema }),
+});
+
 export type DraftInput = z.infer<typeof createDraftSchema>;
 export type SaveDraftGeneralInput = z.infer<typeof saveDraftGeneralSchema>;
 export type CopyDraftGeneralInput = z.infer<typeof copyDraftGeneralSchema>;
+export type DraftProjectInput = z.infer<typeof draftProjectSchema>;
+export type ReorderDraftProjectsInput = z.infer<
+  typeof reorderDraftProjectsSchema
+>;
+export type CreateAndAttachDraftProjectInput = z.infer<
+  typeof createAndAttachDraftProjectSchema
+>;
+export type SaveDraftProjectInput = z.infer<typeof saveDraftProjectSchema>;
 export type TemplateId = z.infer<typeof templateIdSchema>;
 export type Draft = {
   id: string;

@@ -11,6 +11,7 @@ type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 function mapProject(
   row: ProjectRow,
   supabase: SupabaseClient<Database>,
+  usageCount = 0,
 ): Project {
   return {
     id: row.id,
@@ -21,10 +22,10 @@ function mapProject(
     repoUrl: row.repo_url ?? "",
     imagePath: row.image_path,
     imageUrl: row.image_path
-      ? supabase.storage
-          .from(PROJECT_IMAGE_BUCKET)
-          .getPublicUrl(row.image_path).data.publicUrl
+      ? supabase.storage.from(PROJECT_IMAGE_BUCKET).getPublicUrl(row.image_path)
+          .data.publicUrl
       : null,
+    usageCount,
     tags: row.tags,
     position: row.position,
     createdAt: row.created_at,
@@ -45,19 +46,52 @@ function projectFields(input: ProjectInput) {
 
 export async function listProjects(userId: string): Promise<Project[]> {
   const supabase = await createSupabaseServerClient<Database>();
-  const { data, error } = await supabase
-    .from("projects")
-    .select("*")
-    .eq("user_id", userId)
-    .order("position")
-    .order("created_at")
-    .order("id");
+  const [projectsResult, referencesResult] = await Promise.all([
+    supabase
+      .from("projects")
+      .select("*")
+      .eq("user_id", userId)
+      .order("position")
+      .order("created_at")
+      .order("id"),
+    supabase.from("draft_projects").select("project_id"),
+  ]);
+
+  if (projectsResult.error) {
+    throw projectsResult.error;
+  }
+  if (referencesResult.error) {
+    throw referencesResult.error;
+  }
+
+  const usageCounts = new Map<string, number>();
+  for (const reference of referencesResult.data) {
+    usageCounts.set(
+      reference.project_id,
+      (usageCounts.get(reference.project_id) ?? 0) + 1,
+    );
+  }
+
+  return projectsResult.data.map((row) =>
+    mapProject(row, supabase, usageCounts.get(row.id) ?? 0),
+  );
+}
+
+export async function getProjectUsageCount(projectId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { count, error } = await supabase
+    .from("draft_projects")
+    .select("project_id", { count: "exact", head: true })
+    .eq("project_id", projectId);
 
   if (error) {
     throw error;
   }
+  if (count === null) {
+    throw new Error("Supabase did not return the portfolio usage count");
+  }
 
-  return data.map((row) => mapProject(row, supabase));
+  return count;
 }
 
 export async function getProjectCount(userId: string): Promise<number> {

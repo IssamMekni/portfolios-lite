@@ -47,6 +47,7 @@ async function PreviewContent({ params }: PreviewPageProps) {
       data={toDraftPreviewData(
         result.data.draft.general,
         result.data.avatarUrl,
+        result.data.attachedProjects,
       )}
       options={result.data.draft.templateOptions}
       templateId={result.data.draft.templateId}

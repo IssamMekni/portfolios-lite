@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { GeneralInfo } from "@/features/profiles/profiles.schema";
+import type { Project } from "@/features/projects/projects.schema";
 
 const templateGeneralSchema = z.object({
   name: z.string(),
@@ -17,9 +18,7 @@ const templateGeneralSchema = z.object({
     )
     .optional(),
   avatarUrl: z.string().nullable().optional(),
-  availability: z
-    .object({ open: z.boolean(), text: z.string() })
-    .optional(),
+  availability: z.object({ open: z.boolean(), text: z.string() }).optional(),
 });
 
 const templateProjectSchema = z.object({
@@ -55,6 +54,7 @@ export type DraftPreviewUpdate = z.infer<typeof draftPreviewUpdateSchema>;
 export function toDraftPreviewData(
   general: GeneralInfo,
   avatarUrl: string | null,
+  projects: Project[] = [],
 ): DraftPreviewData {
   return {
     general: {
@@ -67,7 +67,15 @@ export function toDraftPreviewData(
       avatarUrl,
       availability: general.availability,
     },
-    projects: [],
+    projects: projects.map((project) => ({
+      id: project.id,
+      title: project.title,
+      description: project.description,
+      liveUrl: project.liveUrl || null,
+      repoUrl: project.repoUrl || null,
+      imageUrl: project.imageUrl,
+      tags: project.tags,
+    })),
   };
 }
 

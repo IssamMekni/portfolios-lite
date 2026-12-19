@@ -79,3 +79,7 @@ The Paper and Console production previews pass the workflow's mobile Lighthouse 
 ## 2026-12-18 - Stable Playwright template screenshots
 
 Playwright starts Next.js with `PLAYWRIGHT_TEST=1` so the development indicator does not appear in visual snapshots. The setting is limited to the E2E server; normal development retains the indicator.
+
+## 2026-12-19 - Per-portfolio project references
+
+Portfolio Projects tabs reuse the existing `draft_projects` table; project content remains shared in the user's library, while draft references own their independent order. Reordering uses one bulk upsert after service-level ownership and set validation, so Phase 4.3 needs no schema migration.

@@ -93,6 +93,72 @@ export async function getDraftById(
   return data ? mapDraft(data) : null;
 }
 
+export async function listDraftProjectIds(draftId: string): Promise<string[]> {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { data, error } = await supabase
+    .from("draft_projects")
+    .select("project_id")
+    .eq("draft_id", draftId)
+    .order("position")
+    .order("project_id");
+
+  if (error) {
+    throw error;
+  }
+
+  return data.map((reference) => reference.project_id);
+}
+
+export async function attachDraftProject(
+  draftId: string,
+  projectId: string,
+  position: number,
+) {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { error } = await supabase
+    .from("draft_projects")
+    .upsert(
+      { draft_id: draftId, project_id: projectId, position },
+      { onConflict: "draft_id,project_id" },
+    );
+
+  return { error };
+}
+
+export async function detachDraftProject(draftId: string, projectId: string) {
+  const supabase = await createSupabaseServerClient<Database>();
+  const { data, error } = await supabase
+    .from("draft_projects")
+    .delete()
+    .eq("draft_id", draftId)
+    .eq("project_id", projectId)
+    .select("project_id")
+    .maybeSingle();
+
+  return { removed: data !== null, error };
+}
+
+export async function reorderDraftProjects(
+  draftId: string,
+  projectIds: string[],
+) {
+  if (projectIds.length === 0) {
+    return { error: null };
+  }
+
+  const supabase = await createSupabaseServerClient<Database>();
+  const { error } = await supabase.from("draft_projects").upsert(
+    projectIds.map((projectId, position) => ({
+      draft_id: draftId,
+      project_id: projectId,
+      position,
+    })),
+    { onConflict: "draft_id,project_id" },
+  );
+
+  return { error };
+}
+
 export async function getAvatarPublicUrl(path: string): Promise<string> {
   const supabase = await createSupabaseServerClient<Database>();
   return supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;

@@ -63,6 +63,7 @@ export type Project = ProjectInput & {
   id: string;
   userId: string;
   imageUrl: string | null;
+  usageCount: number;
   position: number;
   createdAt: string;
   updatedAt: string;

@@ -1,5 +1,9 @@
 import { failure, success } from "@/lib/result";
+import type { ActionResult } from "@/lib/result";
 import * as profilesService from "@/features/profiles/profiles.service";
+import * as projectsService from "@/features/projects/projects.service";
+import type { Project } from "@/features/projects/projects.schema";
+import type { SaveProjectResult } from "@/features/projects/projects.types";
 import {
   getDefaultTemplateOptions,
   getTemplate,
@@ -11,12 +15,17 @@ import type {
   DeleteDraftResult,
   DraftEditorDataResult,
   DraftListResult,
+  DraftProjectListResult,
   DraftResult,
   DraftSaveResult,
 } from "./drafts.types";
 import type {
   CopyDraftGeneralInput,
+  CreateAndAttachDraftProjectInput,
+  DraftProjectInput,
   DraftInput,
+  ReorderDraftProjectsInput,
+  SaveDraftProjectInput,
   SaveDraftGeneralInput,
 } from "./drafts.schema";
 
@@ -41,7 +50,258 @@ export async function getDraftForEditor(
     ? await draftsRepository.getAvatarPublicUrl(draft.general.avatarPath)
     : null;
 
-  return success({ draft, avatarUrl });
+  const [projectLibraryResult, projectIds] = await Promise.all([
+    projectsService.listProjects(userId),
+    draftsRepository.listDraftProjectIds(draftId),
+  ]);
+  if (!projectLibraryResult.ok) {
+    return projectLibraryResult;
+  }
+
+  const projectsById = new Map(
+    projectLibraryResult.data.map((project) => [project.id, project]),
+  );
+  const attachedProjects = projectIds.flatMap((id) => {
+    const project = projectsById.get(id);
+    return project ? [project] : [];
+  });
+
+  return success({
+    draft,
+    avatarUrl,
+    projectLibrary: projectLibraryResult.data,
+    attachedProjects,
+  });
+}
+
+type DraftProjectsState = {
+  error: ActionResult<never> | null;
+  projectIds: string[];
+  projectMap: Map<string, Project>;
+};
+
+async function getOwnedDraftProjects(
+  userId: string,
+  draftId: string,
+): Promise<DraftProjectsState> {
+  const draft = await draftsRepository.getDraftById(userId, draftId);
+  if (!draft) {
+    return {
+      error: failure("NOT_FOUND", "This portfolio could not be found."),
+      projectIds: [],
+      projectMap: new Map(),
+    };
+  }
+
+  const [projectIds, libraryResult] = await Promise.all([
+    draftsRepository.listDraftProjectIds(draftId),
+    projectsService.listProjects(userId),
+  ]);
+  if (!libraryResult.ok) {
+    return {
+      error: libraryResult,
+      projectIds: [],
+      projectMap: new Map(),
+    };
+  }
+
+  const projectMap = new Map(
+    libraryResult.data.map((project) => [project.id, project]),
+  );
+  return {
+    error: null,
+    projectIds,
+    projectMap,
+  };
+}
+
+export async function attachProjectToDraft(
+  userId: string,
+  input: DraftProjectInput,
+): Promise<DraftProjectListResult> {
+  const state = await getOwnedDraftProjects(userId, input.draftId);
+  if (state.error) {
+    return state.error;
+  }
+  const project = state.projectMap.get(input.projectId);
+  if (!project) {
+    return failure("NOT_FOUND", "This project could not be found.");
+  }
+  const alreadyAttached = state.projectIds.includes(input.projectId);
+  if (!alreadyAttached) {
+    const { error: reorderError } = await draftsRepository.reorderDraftProjects(
+      input.draftId,
+      state.projectIds,
+    );
+    if (reorderError) {
+      throw reorderError;
+    }
+    const { error } = await draftsRepository.attachDraftProject(
+      input.draftId,
+      input.projectId,
+      state.projectIds.length,
+    );
+    if (error) {
+      throw error;
+    }
+  }
+
+  const ids = await draftsRepository.listDraftProjectIds(input.draftId);
+  return success(
+    ids.flatMap((id) => {
+      const attachedProject = state.projectMap.get(id);
+      if (!attachedProject) {
+        return [];
+      }
+      return [
+        id === input.projectId && !alreadyAttached
+          ? { ...attachedProject, usageCount: attachedProject.usageCount + 1 }
+          : attachedProject,
+      ];
+    }),
+  );
+}
+
+export async function detachProjectFromDraft(
+  userId: string,
+  input: DraftProjectInput,
+): Promise<DraftProjectListResult> {
+  const state = await getOwnedDraftProjects(userId, input.draftId);
+  if (state.error) {
+    return state.error;
+  }
+  const { error } = await draftsRepository.detachDraftProject(
+    input.draftId,
+    input.projectId,
+  );
+  if (error) {
+    throw error;
+  }
+
+  const ids = await draftsRepository.listDraftProjectIds(input.draftId);
+  const { error: reorderError } = await draftsRepository.reorderDraftProjects(
+    input.draftId,
+    ids,
+  );
+  if (reorderError) {
+    throw reorderError;
+  }
+  return success(
+    ids.flatMap((id) => {
+      const project = state.projectMap.get(id);
+      return project ? [project] : [];
+    }),
+  );
+}
+
+export async function reorderDraftProjectList(
+  userId: string,
+  input: ReorderDraftProjectsInput,
+): Promise<DraftProjectListResult> {
+  const state = await getOwnedDraftProjects(userId, input.draftId);
+  if (state.error) {
+    return state.error;
+  }
+  const requested = new Set(input.projectIds);
+  if (
+    requested.size !== input.projectIds.length ||
+    requested.size !== state.projectIds.length ||
+    [...requested].some((id) => !state.projectIds.includes(id))
+  ) {
+    return failure(
+      "CONFLICT",
+      "The portfolio projects changed. Refresh and try again.",
+    );
+  }
+
+  const { error } = await draftsRepository.reorderDraftProjects(
+    input.draftId,
+    input.projectIds,
+  );
+  if (error) {
+    throw error;
+  }
+
+  return success(
+    input.projectIds.flatMap((id) => {
+      const project = state.projectMap.get(id);
+      return project ? [project] : [];
+    }),
+  );
+}
+
+export async function createAndAttachProject(
+  userId: string,
+  input: CreateAndAttachDraftProjectInput,
+): Promise<SaveProjectResult> {
+  const state = await getOwnedDraftProjects(userId, input.draftId);
+  if (state.error) {
+    return state.error;
+  }
+  if (input.project.id !== null) {
+    return failure("VALIDATION", "Create a new project to attach it.");
+  }
+
+  const result = await projectsService.saveProject(userId, input.project);
+  if (!result.ok) {
+    return result;
+  }
+
+  const { error: reorderError } = await draftsRepository.reorderDraftProjects(
+    input.draftId,
+    state.projectIds,
+  );
+  const { error } = reorderError
+    ? { error: reorderError }
+    : await draftsRepository.attachDraftProject(
+        input.draftId,
+        result.data.project.id,
+        state.projectIds.length,
+      );
+  if (error) {
+    const rollback = await projectsService.deleteProject(
+      userId,
+      result.data.project.id,
+    );
+    if (!rollback.ok) {
+      throw new AggregateError(
+        [error, new Error(rollback.error.message)],
+        "Project attachment failed and the new project could not be removed.",
+      );
+    }
+    if (rollback.data.imageCleanupWarning) {
+      throw new Error(
+        "Project attachment failed; the new project was removed but its image could not be removed.",
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+  return success({
+    ...result.data,
+    project: {
+      ...result.data.project,
+      usageCount: result.data.project.usageCount + 1,
+    },
+  });
+}
+
+export async function saveAttachedProject(
+  userId: string,
+  input: SaveDraftProjectInput,
+): Promise<SaveProjectResult> {
+  const state = await getOwnedDraftProjects(userId, input.draftId);
+  if (state.error) {
+    return state.error;
+  }
+  if (!state.projectIds.includes(input.project.id)) {
+    return failure(
+      "NOT_FOUND",
+      "This project is not attached to this portfolio.",
+    );
+  }
+
+  return projectsService.saveProject(userId, input.project);
 }
 
 export async function saveDraftGeneral(

@@ -6,18 +6,24 @@ import * as authService from "@/features/auth/auth.service";
 import * as draftsService from "@/features/drafts/drafts.service";
 import {
   copyDraftGeneralSchema,
+  createAndAttachDraftProjectSchema,
   createDraftSchema,
   deleteDraftSchema,
+  draftProjectSchema,
   duplicateDraftSchema,
+  reorderDraftProjectsSchema,
   renameDraftSchema,
+  saveDraftProjectSchema,
   saveDraftGeneralSchema,
 } from "@/features/drafts/drafts.schema";
 import type {
   DraftCopyResult,
   DeleteDraftResult,
+  DraftProjectListResult,
   DraftSaveResult,
   DraftResult,
 } from "@/features/drafts/drafts.types";
+import type { SaveProjectResult } from "@/features/projects/projects.types";
 import type { ActionResult } from "@/lib/result";
 
 function validationFailure(
@@ -99,6 +105,130 @@ export async function copyDraftGeneralAction(
   if (result.ok) {
     revalidatePath(`/dashboard/portfolios/${parsed.data.id}/edit`);
     revalidatePath(`/preview/${parsed.data.id}`);
+  }
+  return result;
+}
+
+export async function attachProjectToDraftAction(
+  value: unknown,
+): Promise<DraftProjectListResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = draftProjectSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.attachProjectToDraft(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath(`/dashboard/portfolios/${parsed.data.draftId}/edit`);
+    revalidatePath(`/preview/${parsed.data.draftId}`);
+    revalidatePath("/dashboard/projects");
+  }
+  return result;
+}
+
+export async function detachProjectFromDraftAction(
+  value: unknown,
+): Promise<DraftProjectListResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = draftProjectSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.detachProjectFromDraft(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath(`/dashboard/portfolios/${parsed.data.draftId}/edit`);
+    revalidatePath(`/preview/${parsed.data.draftId}`);
+    revalidatePath("/dashboard/projects");
+  }
+  return result;
+}
+
+export async function reorderDraftProjectsAction(
+  value: unknown,
+): Promise<DraftProjectListResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = reorderDraftProjectsSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.reorderDraftProjectList(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath(`/dashboard/portfolios/${parsed.data.draftId}/edit`);
+    revalidatePath(`/preview/${parsed.data.draftId}`);
+  }
+  return result;
+}
+
+export async function createAndAttachDraftProjectAction(
+  value: unknown,
+): Promise<SaveProjectResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = createAndAttachDraftProjectSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.createAndAttachProject(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/portfolios/${parsed.data.draftId}/edit`);
+    revalidatePath(`/preview/${parsed.data.draftId}`);
+  }
+  return result;
+}
+
+export async function saveAttachedDraftProjectAction(
+  value: unknown,
+): Promise<SaveProjectResult> {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = saveDraftProjectSchema.safeParse(value);
+  if (!parsed.success) {
+    return validationFailure(parsed.error.flatten().fieldErrors);
+  }
+
+  const result = await draftsService.saveAttachedProject(
+    currentUser.data.user.id,
+    parsed.data,
+  );
+  if (result.ok) {
+    revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/portfolios/${parsed.data.draftId}/edit`);
+    revalidatePath(`/preview/${parsed.data.draftId}`);
   }
   return result;
 }

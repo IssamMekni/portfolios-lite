@@ -31,10 +31,7 @@ import {
 import type { ActionResult } from "@/lib/result";
 import { MAX_PROJECTS_PER_USER } from "../projects.constants";
 import type { Project } from "../projects.schema";
-import type {
-  DeleteProjectResult,
-  SaveProjectResult,
-} from "../projects.types";
+import type { DeleteProjectResult, SaveProjectResult } from "../projects.types";
 import { ProjectForm } from "./project-form";
 
 type ProjectLibraryProps = {
@@ -135,9 +132,19 @@ export function ProjectLibrary({
       );
       setDeleteTarget(null);
       setStatusMessage(
-        result.data.imageCleanupWarning
-          ? "Project deleted, but its image could not be removed."
-          : "Project deleted.",
+        `${
+          result.data.portfolioUsageCount > 0
+            ? `Project deleted from ${result.data.portfolioUsageCount} ${
+                result.data.portfolioUsageCount === 1
+                  ? "portfolio"
+                  : "portfolios"
+              }.`
+            : "Project deleted."
+        }${
+          result.data.imageCleanupWarning
+            ? " Its image could not be removed."
+            : ""
+        }`,
       );
     } finally {
       setIsDeleting(false);
@@ -180,10 +187,7 @@ export function ProjectLibrary({
     void persistOrder(reorderProjects(projects, projectId, target.id));
   }
 
-  function handleDrop(
-    event: React.DragEvent<HTMLLIElement>,
-    targetId: string,
-  ) {
+  function handleDrop(event: React.DragEvent<HTMLLIElement>, targetId: string) {
     event.preventDefault();
     const sourceId =
       event.dataTransfer.getData("text/plain") || draggedProjectId;
@@ -196,7 +200,10 @@ export function ProjectLibrary({
   return (
     <section aria-label="Project library" className="space-y-5">
       {errorMessage ? (
-        <p className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger" role="alert">
+        <p
+          className="rounded-lg border border-danger/30 bg-danger/5 p-3 text-sm text-danger"
+          role="alert"
+        >
           {errorMessage}
         </p>
       ) : null}
@@ -236,11 +243,7 @@ export function ProjectLibrary({
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink-muted">
             Add a project once and reuse it across your portfolios.
           </p>
-          <Button
-            className="mt-5"
-            onClick={openCreateSheet}
-            type="button"
-          >
+          <Button className="mt-5" onClick={openCreateSheet} type="button">
             <Plus aria-hidden="true" />
             Add your first project
           </Button>
@@ -299,6 +302,10 @@ export function ProjectLibrary({
                 <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
                   {project.description || "No description"}
                 </p>
+                <p className="mt-1 text-xs text-ink-subtle">
+                  Used in {project.usageCount}{" "}
+                  {project.usageCount === 1 ? "portfolio" : "portfolios"}
+                </p>
                 {project.tags.length > 0 ? (
                   <p className="mt-2 truncate text-xs text-ink-subtle">
                     {project.tags.join(" · ")}
@@ -355,10 +362,7 @@ export function ProjectLibrary({
         </p>
       ) : null}
 
-      <Sheet
-        onOpenChange={setIsSheetOpen}
-        open={isSheetOpen}
-      >
+      <Sheet onOpenChange={setIsSheetOpen} open={isSheetOpen}>
         <SheetContent className="w-full sm:max-w-xl">
           <SheetHeader>
             <SheetTitle>
@@ -392,7 +396,9 @@ export function ProjectLibrary({
             <DialogTitle>Delete this project?</DialogTitle>
             <DialogDescription>
               {deleteTarget
-                ? `“${deleteTarget.title}” and its image will be removed from your library. This can’t be undone.`
+                ? deleteTarget.usageCount > 0
+                  ? `Deleting “${deleteTarget.title}” removes it from ${deleteTarget.usageCount} ${deleteTarget.usageCount === 1 ? "portfolio" : "portfolios"} and your library. This can’t be undone.`
+                  : `Deleting “${deleteTarget.title}” removes it from your library. It isn’t used in any portfolios. This can’t be undone.`
                 : "This project will be removed from your library."}
             </DialogDescription>
           </DialogHeader>

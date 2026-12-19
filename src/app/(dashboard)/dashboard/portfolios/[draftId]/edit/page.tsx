@@ -6,8 +6,13 @@ import { DraftEditor } from "@/features/drafts/components/draft-editor";
 import { draftIdSchema } from "@/features/drafts/drafts.schema";
 import * as draftsService from "@/features/drafts/drafts.service";
 import {
+  attachProjectToDraftAction,
   copyDraftGeneralAction,
+  createAndAttachDraftProjectAction,
+  detachProjectFromDraftAction,
+  reorderDraftProjectsAction,
   renameDraftAction,
+  saveAttachedDraftProjectAction,
   saveDraftGeneralAction,
 } from "@/app/portfolios/actions";
 
@@ -50,10 +55,17 @@ async function EditorContent({ params }: EditorPageProps) {
 
   return (
     <DraftEditor
+      attachProjectAction={attachProjectToDraftAction}
       avatarUrl={result.data.avatarUrl}
       copyAction={copyDraftGeneralAction}
+      createProjectAction={createAndAttachDraftProjectAction}
+      detachProjectAction={detachProjectFromDraftAction}
       draft={result.data.draft}
+      attachedProjects={result.data.attachedProjects}
+      projectLibrary={result.data.projectLibrary}
+      reorderProjectsAction={reorderDraftProjectsAction}
       renameAction={renameDraftAction}
+      saveProjectAction={saveAttachedDraftProjectAction}
       saveAction={saveDraftGeneralAction}
     />
   );

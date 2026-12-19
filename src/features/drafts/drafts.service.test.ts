@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { failure, success } from "@/lib/result";
 import * as profilesService from "@/features/profiles/profiles.service";
 import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
+import * as projectsService from "@/features/projects/projects.service";
+import type { Project } from "@/features/projects/projects.schema";
 import * as draftsRepository from "./drafts.repository";
 import * as draftsService from "./drafts.service";
 import {
   createDraftSchema,
+  createAndAttachDraftProjectSchema,
   saveDraftGeneralSchema,
   type Draft,
 } from "./drafts.schema";
@@ -17,6 +20,10 @@ vi.mock("./drafts.repository", () => ({
   getAvatarPublicUrl: vi.fn(),
   getDraftById: vi.fn(),
   getDraftCount: vi.fn(),
+  listDraftProjectIds: vi.fn(),
+  attachDraftProject: vi.fn(),
+  detachDraftProject: vi.fn(),
+  reorderDraftProjects: vi.fn(),
   listDrafts: vi.fn(),
   renameDraft: vi.fn(),
   saveDraftGeneral: vi.fn(),
@@ -24,6 +31,12 @@ vi.mock("./drafts.repository", () => ({
 
 vi.mock("@/features/profiles/profiles.service", () => ({
   getProfile: vi.fn(),
+}));
+
+vi.mock("@/features/projects/projects.service", () => ({
+  deleteProject: vi.fn(),
+  listProjects: vi.fn(),
+  saveProject: vi.fn(),
 }));
 
 vi.mock("@/features/templates/registry", () => ({
@@ -47,6 +60,25 @@ function makeDraft(overrides: Partial<Draft> = {}): Draft {
   };
 }
 
+function makeProject(overrides: Partial<Project> = {}): Project {
+  return {
+    id: "44444444-4444-4444-8444-444444444444",
+    userId,
+    title: "Portfolio project",
+    description: "",
+    liveUrl: "",
+    repoUrl: "",
+    imagePath: null,
+    imageUrl: null,
+    usageCount: 0,
+    tags: [],
+    position: 0,
+    createdAt: "2026-12-18T00:00:00.000Z",
+    updatedAt: "2026-12-18T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("drafts service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -54,12 +86,16 @@ describe("drafts service", () => {
 
   it("loads an owned draft and its avatar URL for editing", async () => {
     const draft = makeDraft({
-      general: generalInfoDraftSchema.parse({ avatarPath: `${userId}/avatar.png` }),
+      general: generalInfoDraftSchema.parse({
+        avatarPath: `${userId}/avatar.png`,
+      }),
     });
     vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
     vi.mocked(draftsRepository.getAvatarPublicUrl).mockResolvedValue(
       "https://example.supabase.co/storage/v1/object/public/avatars/avatar.png",
     );
+    vi.mocked(draftsRepository.listDraftProjectIds).mockResolvedValue([]);
+    vi.mocked(projectsService.listProjects).mockResolvedValue(success([]));
 
     const result = await draftsService.getDraftForEditor(userId, draft.id);
 
@@ -69,6 +105,8 @@ describe("drafts service", () => {
         draft,
         avatarUrl:
           "https://example.supabase.co/storage/v1/object/public/avatars/avatar.png",
+        projectLibrary: [],
+        attachedProjects: [],
       },
     });
     expect(draftsRepository.getDraftById).toHaveBeenCalledWith(
@@ -90,6 +128,128 @@ describe("drafts service", () => {
       error: { code: "NOT_FOUND" },
     });
     expect(draftsRepository.getAvatarPublicUrl).not.toHaveBeenCalled();
+  });
+
+  it("attaches only a project from the user's library at the end of the list", async () => {
+    const draft = makeDraft();
+    const project = makeProject();
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+    vi.mocked(draftsRepository.listDraftProjectIds)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([project.id]);
+    vi.mocked(projectsService.listProjects).mockResolvedValue(
+      success([project]),
+    );
+    vi.mocked(draftsRepository.reorderDraftProjects).mockResolvedValue({
+      error: null,
+    });
+    vi.mocked(draftsRepository.attachDraftProject).mockResolvedValue({
+      error: null,
+    });
+
+    const result = await draftsService.attachProjectToDraft(userId, {
+      draftId: draft.id,
+      projectId: project.id,
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      data: [{ ...project, usageCount: 1 }],
+    });
+    expect(draftsRepository.attachDraftProject).toHaveBeenCalledWith(
+      draft.id,
+      project.id,
+      0,
+    );
+  });
+
+  it("rejects attaching a project outside the user's library", async () => {
+    const draft = makeDraft();
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+    vi.mocked(draftsRepository.listDraftProjectIds).mockResolvedValue([]);
+    vi.mocked(projectsService.listProjects).mockResolvedValue(success([]));
+
+    const result = await draftsService.attachProjectToDraft(userId, {
+      draftId: draft.id,
+      projectId: makeProject().id,
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "NOT_FOUND" },
+    });
+    expect(draftsRepository.attachDraftProject).not.toHaveBeenCalled();
+  });
+
+  it("rejects reordering when the attached project set has changed", async () => {
+    const draft = makeDraft();
+    const project = makeProject();
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+    vi.mocked(draftsRepository.listDraftProjectIds).mockResolvedValue([
+      project.id,
+    ]);
+    vi.mocked(projectsService.listProjects).mockResolvedValue(
+      success([project]),
+    );
+
+    const result = await draftsService.reorderDraftProjectList(userId, {
+      draftId: draft.id,
+      projectIds: [],
+    });
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "CONFLICT" },
+    });
+    expect(draftsRepository.reorderDraftProjects).not.toHaveBeenCalled();
+  });
+
+  it("removes a newly created project if attaching it to a draft fails", async () => {
+    const draft = makeDraft();
+    const project = makeProject();
+    const databaseError = {
+      code: "XX000",
+      details: "",
+      hint: "",
+      message: "reference insert failed",
+      name: "PostgrestError",
+      toJSON: () => ({
+        code: "XX000",
+        details: "",
+        hint: "",
+        message: "reference insert failed",
+        name: "PostgrestError",
+      }),
+    };
+    vi.mocked(draftsRepository.getDraftById).mockResolvedValue(draft);
+    vi.mocked(draftsRepository.listDraftProjectIds).mockResolvedValue([]);
+    vi.mocked(projectsService.listProjects).mockResolvedValue(success([]));
+    vi.mocked(projectsService.saveProject).mockResolvedValue(
+      success({ project, imageCleanupWarning: false }),
+    );
+    vi.mocked(draftsRepository.reorderDraftProjects).mockResolvedValue({
+      error: null,
+    });
+    vi.mocked(draftsRepository.attachDraftProject).mockResolvedValue({
+      error: databaseError,
+    });
+    vi.mocked(projectsService.deleteProject).mockResolvedValue(
+      success({ imageCleanupWarning: false, portfolioUsageCount: 0 }),
+    );
+
+    await expect(
+      draftsService.createAndAttachProject(
+        userId,
+        createAndAttachDraftProjectSchema.parse({
+          draftId: draft.id,
+          project: { title: project.title },
+        }),
+      ),
+    ).rejects.toBe(databaseError);
+    expect(projectsService.deleteProject).toHaveBeenCalledWith(
+      userId,
+      project.id,
+    );
   });
 
   it("saves only when the expected version matches", async () => {
