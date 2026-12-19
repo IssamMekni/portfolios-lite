@@ -115,6 +115,51 @@ export type Database = {
         }
         Relationships: []
       }
+      published_portfolios: {
+        Row: {
+          content_hash: string
+          draft_id: string | null
+          payload: Json
+          published_at: string
+          template_id: string
+          user_id: string
+          username: string
+        }
+        Insert: {
+          content_hash: string
+          draft_id?: string | null
+          payload: Json
+          published_at?: string
+          template_id: string
+          user_id: string
+          username: string
+        }
+        Update: {
+          content_hash?: string
+          draft_id?: string | null
+          payload?: Json
+          published_at?: string
+          template_id?: string
+          user_id?: string
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "published_portfolios_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "drafts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "published_portfolios_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           created_at: string

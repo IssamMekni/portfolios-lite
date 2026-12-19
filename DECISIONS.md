@@ -87,3 +87,7 @@ Portfolio Projects tabs reuse the existing `draft_projects` table; project conte
 ## 2026-12-19 - Template selection fallback
 
 Draft reads resolve stored template IDs through the registry, which warns and falls back to Paper for unknown values. Stored options are normalized to the resolved template's registered choices, while saves validate the selected template's exact option keys and choices.
+
+## 2026-12-19 - Retain project images referenced by published snapshots
+
+Project image files are not deleted when a project image is replaced or its project is deleted. Published portfolios store resolved image URLs in immutable snapshots, so removing the source object would break the live page until the owner republishes. This is a v1 storage-retention limitation; a future cleanup job may remove files no longer referenced by any live snapshot.

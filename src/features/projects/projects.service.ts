@@ -30,22 +30,6 @@ function isProjectLimitError(error: { code: string; message: string }) {
   return error.code === "23514" && error.message === "Project limit reached";
 }
 
-async function removeOldImage(
-  userId: string,
-  oldPath: string | null,
-  newPath: string | null,
-) {
-  if (!oldPath || oldPath === newPath) {
-    return false;
-  }
-  if (!isOwnedProjectImage(userId, oldPath)) {
-    return true;
-  }
-
-  const { error } = await projectsRepository.removeProjectImage(oldPath);
-  return Boolean(error);
-}
-
 export async function listProjects(userId: string): Promise<ProjectListResult> {
   return success(await projectsRepository.listProjects(userId));
 }
@@ -108,13 +92,7 @@ export async function saveProject(
   }
   project.usageCount = await projectsRepository.getProjectUsageCount(input.id);
 
-  const imageCleanupWarning = await removeOldImage(
-    userId,
-    existingProject.imagePath,
-    project.imagePath,
-  );
-
-  return success({ project, imageCleanupWarning });
+  return success({ project, imageCleanupWarning: false });
 }
 
 export async function deleteProject(
@@ -140,7 +118,7 @@ export async function deleteProject(
   }
 
   return success({
-    imageCleanupWarning: await removeOldImage(userId, project.imagePath, null),
+    imageCleanupWarning: false,
     portfolioUsageCount,
   });
 }

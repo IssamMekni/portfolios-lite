@@ -11,7 +11,6 @@ vi.mock("./projects.repository", () => ({
   getProjectCount: vi.fn(),
   getProjectUsageCount: vi.fn(),
   listProjects: vi.fn(),
-  removeProjectImage: vi.fn(),
   reorderProjects: vi.fn(),
   updateProject: vi.fn(),
 }));
@@ -135,7 +134,7 @@ describe("projects service", () => {
     expect(projectsRepository.reorderProjects).not.toHaveBeenCalled();
   });
 
-  it("reports storage cleanup failures after a successful project update", async () => {
+  it("retains replaced images for published portfolio snapshots", async () => {
     const oldImagePath = `${userId}/44444444-4444-4444-8444-444444444444.jpg`;
     const existing = makeProject({
       imagePath: oldImagePath,
@@ -148,10 +147,6 @@ describe("projects service", () => {
       error: null,
     });
     vi.mocked(projectsRepository.getProjectUsageCount).mockResolvedValue(2);
-    vi.mocked(projectsRepository.removeProjectImage).mockResolvedValue({
-      error: new Error("storage unavailable"),
-    });
-
     const result = await projectsService.saveProject(userId, {
       ...projectInputSchema.parse({ title: "Portfolio" }),
       id: existing.id,
@@ -161,16 +156,15 @@ describe("projects service", () => {
       ok: true,
       data: {
         project: { ...updated, usageCount: 2 },
-        imageCleanupWarning: true,
+        imageCleanupWarning: false,
       },
     });
-    expect(projectsRepository.removeProjectImage).toHaveBeenCalledWith(
-      oldImagePath,
-    );
   });
 
-  it("reports how many portfolios use a project when it is deleted", async () => {
-    const project = makeProject();
+  it("retains deleted project images and reports portfolio usage", async () => {
+    const project = makeProject({
+      imagePath: `${userId}/44444444-4444-4444-8444-444444444444.jpg`,
+    });
     vi.mocked(projectsRepository.getProjectById).mockResolvedValue(project);
     vi.mocked(projectsRepository.getProjectUsageCount).mockResolvedValue(3);
     vi.mocked(projectsRepository.deleteProject).mockResolvedValue({

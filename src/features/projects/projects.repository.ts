@@ -209,14 +209,3 @@ export async function reorderProjects(
 
   return { error };
 }
-
-export async function removeProjectImage(
-  path: string,
-): Promise<{ error: Error | null }> {
-  const supabase = await createSupabaseServerClient<Database>();
-  const { error } = await supabase.storage
-    .from(PROJECT_IMAGE_BUCKET)
-    .remove([path]);
-
-  return { error };
-}

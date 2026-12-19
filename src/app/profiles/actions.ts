@@ -96,6 +96,12 @@ export async function completeOnboardingAction(
     return result;
   }
 
+  if (result.data.oldUsername) {
+    revalidatePath(`/${result.data.oldUsername}`);
+  }
+  if (result.data.profile.username) {
+    revalidatePath(`/${result.data.profile.username}`);
+  }
   revalidatePath("/onboarding");
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard");

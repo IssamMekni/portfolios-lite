@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as profilesRepository from "./profiles.repository";
 import * as profilesService from "./profiles.service";
 import { generalInfoDraftSchema } from "./profiles.schema";
+import * as publishingUsernameSync from "@/features/publishing/username-sync.service";
 
 vi.mock("./profiles.repository", () => ({
   checkUsernameAvailability: vi.fn(),
@@ -13,9 +14,16 @@ vi.mock("@/features/auth/auth.service", () => ({
   getCurrentUser: vi.fn(),
 }));
 
+vi.mock("@/features/publishing/username-sync.service", () => ({
+  syncUsername: vi.fn(),
+}));
+
 describe("profiles service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(publishingUsernameSync.syncUsername).mockResolvedValue({
+      oldUsername: null,
+    });
   });
 
   it.each(["ab", "api"])(
@@ -120,6 +128,43 @@ describe("profiles service", () => {
     expect(profilesRepository.updateProfile).toHaveBeenCalledWith(
       "user-a",
       expect.objectContaining({ username: "my-portfolio" }),
+    );
+  });
+
+  it("synchronizes the published URL after onboarding claims a username", async () => {
+    vi.mocked(profilesRepository.getProfileByUserId).mockResolvedValue({
+      id: "user-a",
+      username: null,
+      general: generalInfoDraftSchema.parse({}),
+    });
+    vi.mocked(profilesRepository.updateProfile).mockResolvedValue({
+      profile: {
+        id: "user-a",
+        username: "my-portfolio",
+        general: generalInfoDraftSchema.parse({
+          name: "Ada",
+          headline: "Developer",
+        }),
+      },
+      error: null,
+    });
+    vi.mocked(publishingUsernameSync.syncUsername).mockResolvedValue({
+      oldUsername: null,
+    });
+
+    const result = await profilesService.completeOnboarding("user-a", {
+      username: "my-portfolio",
+      name: "Ada",
+      headline: "Developer",
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { oldUsername: null, profile: { username: "my-portfolio" } },
+    });
+    expect(publishingUsernameSync.syncUsername).toHaveBeenCalledWith(
+      "user-a",
+      "my-portfolio",
     );
   });
 });

@@ -1,5 +1,6 @@
 import { failure, success, type ActionResult } from "@/lib/result";
 import * as authService from "@/features/auth/auth.service";
+import * as publishingUsernameSync from "@/features/publishing/username-sync.service";
 import * as profilesRepository from "./profiles.repository";
 import {
   generalInfoDraftSchema,
@@ -91,7 +92,15 @@ export async function completeOnboarding(userId: string, value: unknown) {
     return failure("NOT_FOUND", "Your profile could not be found.");
   }
 
-  return success({ profile });
+  const usernameSync = await publishingUsernameSync.syncUsername(
+    userId,
+    profile.username ?? parsed.data.username,
+  );
+
+  return success({
+    profile,
+    oldUsername: usernameSync.oldUsername,
+  });
 }
 
 export async function saveGeneralInfo(userId: string, value: unknown) {
