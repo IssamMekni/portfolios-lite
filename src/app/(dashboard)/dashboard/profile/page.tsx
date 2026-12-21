@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { saveGeneralInfoAction } from "@/app/profiles/actions";
@@ -6,6 +7,7 @@ import { ProfileEditor } from "@/features/profiles/components/profile-editor";
 import * as profilesService from "@/features/profiles/profiles.service";
 
 async function ProfileContent() {
+  await io();
   const result = await profilesService.getCurrentProfile();
 
   if (!result.ok) {

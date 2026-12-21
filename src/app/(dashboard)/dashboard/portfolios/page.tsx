@@ -1,17 +1,20 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import {
   createDraftAction,
-  deleteDraftAction,
   duplicateDraftAction,
   renameDraftAction,
 } from "@/app/portfolios/actions";
+import { deleteDraftAndUnpublishAction } from "@/app/publishing/actions";
 import { DraftLibrary } from "@/features/drafts/components/draft-library";
 import * as authService from "@/features/auth/auth.service";
 import * as draftsService from "@/features/drafts/drafts.service";
+import * as publishingService from "@/features/publishing/publishing.service";
 
 async function PortfoliosContent() {
+  await io();
   const currentUser = await authService.getCurrentUser();
 
   if (!currentUser.ok) {
@@ -26,12 +29,26 @@ async function PortfoliosContent() {
     throw new Error(result.error.message);
   }
 
+  const statusResult = result.data[0]
+    ? await publishingService.getPublishingStatus(
+        currentUser.data.user.id,
+        result.data[0].id,
+      )
+    : null;
+  const status = statusResult?.ok ? statusResult.data : null;
+  const liveDraftId =
+    status?.status === "another-live" ? status.liveDraftId :
+    status?.status === "live" || status?.status === "live-with-changes"
+      ? result.data[0]?.id ?? null
+      : null;
+
   return (
     <DraftLibrary
       createAction={createDraftAction}
-      deleteAction={deleteDraftAction}
+      deleteAction={deleteDraftAndUnpublishAction}
       duplicateAction={duplicateDraftAction}
       initialDrafts={result.data}
+      liveDraftId={liveDraftId}
       renameAction={renameDraftAction}
     />
   );

@@ -14,6 +14,7 @@ import type {
   PublishedPortfolio,
   PublishingStatus,
 } from "./publishing.schema";
+import type { DeleteDraftResult } from "@/features/drafts/drafts.types";
 import { syncUsername } from "./username-sync.service";
 
 type PreparedSnapshot = {
@@ -122,6 +123,26 @@ export async function unpublish(
   }
 
   return success({ username, removed: username !== null });
+}
+
+export async function deleteDraft(
+  userId: string,
+  draftId: string,
+): Promise<DeleteDraftResult> {
+  const editorResult = await draftsService.getDraftForEditor(userId, draftId);
+  if (!editorResult.ok) {
+    return editorResult;
+  }
+
+  const livePortfolio = await publishingRepository.getPublishedPortfolioByUserId(userId);
+  if (livePortfolio?.draftId === draftId) {
+    const unpublishResult = await unpublish(userId);
+    if (!unpublishResult.ok) {
+      return unpublishResult;
+    }
+  }
+
+  return draftsService.deleteDraft(userId, draftId);
 }
 
 export async function getPublishingStatus(

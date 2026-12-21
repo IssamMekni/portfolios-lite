@@ -1,9 +1,11 @@
 import { Suspense, type ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { io } from "next/cache";
 import { AppShell } from "@/components/app-shell/app-shell";
 import * as profilesService from "@/features/profiles/profiles.service";
 
 async function ProtectedDashboard({ children }: { children: ReactNode }) {
+  await io();
   const result = await profilesService.getCurrentProfile();
 
   if (!result.ok) {

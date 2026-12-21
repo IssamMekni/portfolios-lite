@@ -91,3 +91,11 @@ Draft reads resolve stored template IDs through the registry, which warns and fa
 ## 2026-12-19 - Retain project images referenced by published snapshots
 
 Project image files are not deleted when a project image is replaced or its project is deleted. Published portfolios store resolved image URLs in immutable snapshots, so removing the source object would break the live page until the owner republishes. This is a v1 storage-retention limitation; a future cleanup job may remove files no longer referenced by any live snapshot.
+
+## 2026-12-21 - Publishing UI path invalidation
+
+Publishing, unpublishing, and deleting the live portfolio invalidate the affected public username path with Next.js `revalidatePath`, plus the dashboard layout for refreshed status. The editor refreshes live status when opening the publish flow so shared-project edits are reflected before update.
+
+## 2026-12-22 - Dashboard request-time rendering
+
+With Next.js 16 Cache Components and Partial Prefetching, dashboard and private preview data reads run after `await io()` inside Suspense boundaries. This keeps request-dependent auth/database work out of the prerendered shell and avoids unstable current-time reads during prefetch.

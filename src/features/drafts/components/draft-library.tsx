@@ -32,6 +32,7 @@ type DraftLibraryProps = {
   renameAction: (value: unknown) => Promise<DraftResult>;
   duplicateAction: (value: unknown) => Promise<DraftResult>;
   deleteAction: (value: unknown) => Promise<DeleteDraftResult>;
+  liveDraftId?: string | null;
 };
 
 function firstIssue(error: { issues: { message: string }[] }) {
@@ -51,6 +52,7 @@ export function DraftLibrary({
   renameAction,
   duplicateAction,
   deleteAction,
+  liveDraftId = null,
 }: DraftLibraryProps) {
   const router = useRouter();
   const [drafts, setDrafts] = useState(() => sortDrafts(initialDrafts));
@@ -272,8 +274,13 @@ export function DraftLibrary({
                       {draft.name}
                     </Link>
                   </h3>
-                  <p className="mt-1 text-sm text-ink-muted">
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
                     {templateName} template
+                    {liveDraftId === draft.id ? (
+                      <span className="rounded-full bg-live-soft px-2 py-0.5 text-xs font-medium text-live">Live</span>
+                    ) : (
+                      <span className="rounded-full bg-canvas px-2 py-0.5 text-xs">Not published</span>
+                    )}
                   </p>
                   <p className="mt-1 text-xs text-ink-subtle">
                     Updated{" "}
@@ -572,7 +579,9 @@ export function DraftLibrary({
             <DialogTitle>Delete this portfolio?</DialogTitle>
             <DialogDescription>
               {deleteTarget
-                ? `“${deleteTarget.name}” and its project references will be removed. This can’t be undone.`
+                ? liveDraftId === deleteTarget.id
+                  ? `Deleting “${deleteTarget.name}” will unpublish it first. Its public link will stop working, and its project references will be removed. This can’t be undone.`
+                  : `“${deleteTarget.name}” and its project references will be removed. This can’t be undone.`
                 : "This portfolio will be removed."}
             </DialogDescription>
           </DialogHeader>

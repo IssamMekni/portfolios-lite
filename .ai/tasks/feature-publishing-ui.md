@@ -23,20 +23,20 @@ Expose publishing readiness and live status throughout the portfolio dashboard a
 
 ## Steps
 
-1. [ ] Review exact dashboard/editor flows and current dialog, action, and deletion patterns.
-2. [ ] Add reusable live status and publish checklist UI with keyboard-accessible field navigation.
-3. [ ] Wire editor publish/update/unpublish and status refresh actions.
-4. [ ] Add dashboard overview live card and portfolio status indicators.
-5. [ ] Integrate explicit live-draft unpublish confirmation with deletion and invalidate the public path.
-6. [ ] Add focused tests and run `pnpm check` and `pnpm build`.
+1. [x] Review exact dashboard/editor flows and current dialog, action, and deletion patterns.
+2. [x] Add live status and publish checklist UI with keyboard-accessible field navigation.
+3. [x] Wire editor publish/update/unpublish and status refresh actions.
+4. [x] Add dashboard overview live card and portfolio status indicators.
+5. [x] Integrate explicit live-draft unpublish confirmation with deletion and invalidate the public path.
+6. [x] Finish verification with `pnpm check` and `pnpm build`.
 
 ## Acceptance criteria
 
-- [ ] Each publishing state is represented accurately: not live, live/up-to-date, live/changed, and another portfolio live.
-- [ ] Publish blockers prevent submission and focus/navigate to the corresponding editor field.
-- [ ] Warnings allow publishing; successful publish exposes Copy and Open actions with an announced, focused result.
-- [ ] Update, unpublish, and live-draft deletion refresh the public URL and dashboard state.
-- [ ] Deleting a live draft requires confirmation that names both the portfolio and unpublish consequence.
+- [x] Each publishing state is represented accurately: not live, live/up-to-date, live/changed, and another portfolio live.
+- [x] Publish blockers prevent submission and focus/navigate to the corresponding editor field.
+- [x] Warnings allow publishing; successful publish exposes Copy and Open actions with an announced, focused result.
+- [x] Update, unpublish, and live-draft deletion refresh the public URL and dashboard state.
+- [x] Deleting a live draft requires confirmation that names both the portfolio and unpublish consequence.
 
 ## Tests
 
@@ -46,4 +46,6 @@ Expose publishing readiness and live status throughout the portfolio dashboard a
 
 ## Current status
 
-- Planned from local `main`; no implementation or remote operation has started.
+- UI and service integration are implemented on `feature/publishing-ui`. `pnpm check` passes (110 tests) and the Webpack production build passes.
+- The prior unstaged service change was retained and covered by a test: deleting the live draft unpublishes it before deleting the draft.
+- Publish controls have focused coverage for readiness blocking, success feedback, and changed live state.

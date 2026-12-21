@@ -9,6 +9,7 @@ import { hashPublishedPayload } from "./hash";
 import { buildPublishedPayload } from "./snapshot";
 
 vi.mock("@/features/drafts/drafts.service", () => ({
+  deleteDraft: vi.fn(),
   getDraftForEditor: vi.fn(),
 }));
 
@@ -150,5 +151,31 @@ describe("publishing service", () => {
       ok: true,
       data: { status: "live-with-changes" },
     });
+  });
+
+  it("unpublishes a live draft before deleting it", async () => {
+    const publishable = buildPublishedPayload(makeEditor());
+    if (!publishable.success) throw new Error("Test fixture is not publishable");
+    vi.mocked(draftsService.getDraftForEditor).mockResolvedValue(success(makeEditor()));
+    vi.mocked(publishingRepository.getPublishedPortfolioByUserId).mockResolvedValue({
+      userId,
+      username: "ada-lovelace",
+      draftId,
+      templateId: "paper",
+      payload: publishable.data,
+      contentHash: "a".repeat(64),
+      publishedAt: "2026-12-18T00:00:00.000Z",
+    });
+    vi.mocked(publishingRepository.deletePublishedPortfolio).mockResolvedValue({
+      username: "ada-lovelace",
+      error: null,
+    });
+    vi.mocked(draftsService.deleteDraft).mockResolvedValue(success(undefined));
+
+    const result = await publishingService.deleteDraft(userId, draftId);
+
+    expect(result).toEqual(success(undefined));
+    expect(publishingRepository.deletePublishedPortfolio).toHaveBeenCalledWith(userId);
+    expect(draftsService.deleteDraft).toHaveBeenCalledWith(userId, draftId);
   });
 });

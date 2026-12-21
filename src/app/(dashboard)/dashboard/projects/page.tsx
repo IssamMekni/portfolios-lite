@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app-shell/page-header";
 import {
@@ -11,6 +12,7 @@ import * as authService from "@/features/auth/auth.service";
 import * as projectsService from "@/features/projects/projects.service";
 
 async function ProjectsContent() {
+  await io();
   const currentUser = await authService.getCurrentUser();
 
   if (!currentUser.ok) {

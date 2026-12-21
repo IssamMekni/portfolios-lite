@@ -81,6 +81,13 @@ describe("DraftEditor", () => {
           failure("UNKNOWN", "Not used in this test"),
         )}
         saveAction={saveAction}
+        publishReadiness={{ canPublish: true, blockers: [], warnings: [] }}
+        publishingStatus={{ status: "not-published" }}
+        getPublishReadinessAction={vi.fn(async () => success({ canPublish: true, blockers: [], warnings: [] }))}
+        getPublishingStatusAction={vi.fn(async () => success({ status: "not-published" as const }))}
+        publishDraftAction={vi.fn(async () => failure("UNKNOWN", "Not used in this test"))}
+        unpublishAction={vi.fn(async () => success({ username: null, removed: false }))}
+        siteUrl="https://portfolios.example"
       />,
     );
 

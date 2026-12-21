@@ -79,7 +79,7 @@ export const publishedPortfolioRowSchema = z.object({
   template_id: templateIdSchema,
   payload: publishedPayloadSchema,
   content_hash: z.string().regex(/^[0-9a-f]{64}$/),
-  published_at: z.iso.datetime(),
+  published_at: z.iso.datetime({ offset: true }),
 });
 
 export type PublishedPayload = z.infer<typeof publishedPayloadSchema>;

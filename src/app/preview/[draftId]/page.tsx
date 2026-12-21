@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import * as authService from "@/features/auth/auth.service";
@@ -17,6 +18,7 @@ type PreviewPageProps = {
 };
 
 async function PreviewContent({ params }: PreviewPageProps) {
+  await io();
   const { draftId } = await params;
   const parsedId = draftIdSchema.safeParse(draftId);
   if (!parsedId.success) {

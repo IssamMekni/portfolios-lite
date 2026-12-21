@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import * as authService from "@/features/auth/auth.service";
 import * as publishingService from "@/features/publishing/publishing.service";
 import { publishingDraftIdSchema } from "@/features/publishing/publishing.schema";
+import { deleteDraftSchema } from "@/features/drafts/drafts.schema";
+import type { DeleteDraftResult } from "@/features/drafts/drafts.types";
 import { failure, type ActionResult } from "@/lib/result";
 
 function validationFailure(): ActionResult<never> {
   return failure("VALIDATION", "Choose a valid portfolio.");
 }
-
 export async function getPublishReadinessAction(value: unknown) {
   const currentUser = await authService.getCurrentUser();
   if (!currentUser.ok) {
@@ -25,6 +26,14 @@ export async function getPublishReadinessAction(value: unknown) {
     currentUser.data.user.id,
     parsed.data.draftId,
   );
+}
+
+export async function getPublishingStatusAction(value: unknown) {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) return currentUser;
+  const parsed = publishingDraftIdSchema.safeParse(value);
+  if (!parsed.success) return validationFailure();
+  return publishingService.getPublishingStatus(currentUser.data.user.id, parsed.data.draftId);
 }
 
 export async function publishDraftAction(value: unknown) {
@@ -67,19 +76,38 @@ export async function unpublishAction() {
   return result;
 }
 
-export async function getPublishingStatusAction(value: unknown) {
+export async function deleteDraftAndUnpublishAction(
+  value: unknown,
+): Promise<DeleteDraftResult> {
   const currentUser = await authService.getCurrentUser();
   if (!currentUser.ok) {
     return currentUser;
   }
 
-  const parsed = publishingDraftIdSchema.safeParse(value);
+  const parsed = deleteDraftSchema.safeParse(value);
   if (!parsed.success) {
     return validationFailure();
   }
 
-  return publishingService.getPublishingStatus(
+  const status = await publishingService.getPublishingStatus(
     currentUser.data.user.id,
-    parsed.data.draftId,
+    parsed.data.id,
   );
+  if (!status.ok) {
+    return status;
+  }
+
+  const result = await publishingService.deleteDraft(
+    currentUser.data.user.id,
+    parsed.data.id,
+  );
+  if (result.ok) {
+    if (status.data.status === "live") {
+      revalidatePath(`/${status.data.username}`);
+    } else if (status.data.status === "live-with-changes") {
+      revalidatePath(`/${status.data.username}`);
+    }
+    revalidatePath("/dashboard", "layout");
+  }
+  return result;
 }

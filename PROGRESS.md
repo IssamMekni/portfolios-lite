@@ -17,5 +17,6 @@
 | 4.3 feature/drafts-projects-tab | done; authenticated E2E and cloud RLS verification deferred                    | feature/drafts-projects-tab | -   |
 | 4.4 feature/drafts-template-tab | done; authenticated E2E and cloud RLS verification deferred                    | feature/drafts-template-tab | -   |
 | 5.1 feature/publishing          | implementation complete; migration application and cloud RLS verification pending separate approval | feature/publishing | - |
+| 5.2 feature/publishing-ui       | done                                                                           | feature/publishing-ui       | - |
 
-**Next:** 5.2 feature/publishing-ui. Migration 0005 must be separately approved before applying it to the non-production cloud project. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.
+**Next:** 5.3 feature/public-page. Migration 0005 must be separately approved before applying it to the non-production cloud project. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.

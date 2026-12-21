@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import * as authService from "@/features/auth/auth.service";
@@ -16,6 +17,13 @@ import {
   saveDraftGeneralAction,
   saveDraftTemplateAction,
 } from "@/app/portfolios/actions";
+import {
+  getPublishReadinessAction,
+  getPublishingStatusAction,
+  publishDraftAction,
+  unpublishAction,
+} from "@/app/publishing/actions";
+import * as publishingService from "@/features/publishing/publishing.service";
 
 export const metadata: Metadata = {
   title: "Edit portfolio",
@@ -27,6 +35,7 @@ type EditorPageProps = {
 };
 
 async function EditorContent({ params }: EditorPageProps) {
+  await io();
   const { draftId } = await params;
   const parsedId = draftIdSchema.safeParse(draftId);
   if (!parsedId.success) {
@@ -54,6 +63,14 @@ async function EditorContent({ params }: EditorPageProps) {
     throw new Error(result.error.message);
   }
 
+  const [readinessResult, statusResult] = await Promise.all([
+    publishingService.getPublishReadiness(currentUser.data.user.id, parsedId.data),
+    publishingService.getPublishingStatus(currentUser.data.user.id, parsedId.data),
+  ]);
+  if (!readinessResult.ok || !statusResult.ok) {
+    throw new Error("Could not load publishing status.");
+  }
+
   return (
     <DraftEditor
       attachProjectAction={attachProjectToDraftAction}
@@ -69,6 +86,13 @@ async function EditorContent({ params }: EditorPageProps) {
       saveProjectAction={saveAttachedDraftProjectAction}
       saveTemplateAction={saveDraftTemplateAction}
       saveAction={saveDraftGeneralAction}
+      publishReadiness={readinessResult.data}
+      publishingStatus={statusResult.data}
+      getPublishReadinessAction={getPublishReadinessAction}
+      getPublishingStatusAction={getPublishingStatusAction}
+      publishDraftAction={publishDraftAction}
+      unpublishAction={unpublishAction}
+      siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"}
     />
   );
 }

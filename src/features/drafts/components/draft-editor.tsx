@@ -36,6 +36,9 @@ import { DraftPreviewFrame } from "./draft-preview-frame";
 import * as avatarsService from "../avatars.service";
 import { DraftProjectsTab } from "./draft-projects-tab";
 import { DraftTemplateTab } from "./draft-template-tab";
+import { PublishControls } from "@/features/publishing/components/publish-controls";
+import type { PublishReadiness, PublishedPortfolio, PublishingStatus } from "@/features/publishing/publishing.schema";
+import type { ActionResult } from "@/lib/result";
 
 type SaveAction = (value: unknown) => Promise<DraftSaveResult>;
 type CopyAction = (value: unknown) => Promise<DraftCopyResult>;
@@ -56,6 +59,13 @@ type DraftEditorProps = {
   saveProjectAction: (value: unknown) => Promise<SaveProjectResult>;
   saveTemplateAction: SaveTemplateAction;
   saveAction: SaveAction;
+  publishReadiness: PublishReadiness;
+  publishingStatus: PublishingStatus;
+  getPublishReadinessAction: (value: unknown) => Promise<ActionResult<PublishReadiness>>;
+  getPublishingStatusAction: (value: unknown) => Promise<ActionResult<PublishingStatus>>;
+  publishDraftAction: (value: unknown) => Promise<ActionResult<PublishedPortfolio>>;
+  unpublishAction: () => Promise<ActionResult<{ username: string | null; removed: boolean }>>;
+  siteUrl: string;
 };
 
 type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error" | "conflict";
@@ -79,6 +89,13 @@ export function DraftEditor({
   saveProjectAction,
   saveTemplateAction,
   saveAction,
+  publishReadiness,
+  publishingStatus,
+  getPublishReadinessAction,
+  getPublishingStatusAction,
+  publishDraftAction,
+  unpublishAction,
+  siteUrl,
 }: DraftEditorProps) {
   const [general, setGeneral] = useState(draft.general);
   const [draftProjects, setDraftProjects] = useState(attachedProjects);
@@ -529,9 +546,17 @@ export function DraftEditor({
         >
           Open ↗
         </a>
-        <Button disabled size="sm" type="button" variant="outline">
-          Publish
-        </Button>
+        <PublishControls
+          draftId={draft.id}
+          draftName={portfolioName}
+          getReadiness={getPublishReadinessAction}
+          getStatus={getPublishingStatusAction}
+          initialReadiness={publishReadiness}
+          initialStatus={publishingStatus}
+          publish={publishDraftAction}
+          siteUrl={siteUrl}
+          unpublish={unpublishAction}
+        />
         <div className="flex w-full gap-1 border-t border-line pt-2 lg:hidden">
           <Button
             aria-pressed={mobileView === "edit"}
