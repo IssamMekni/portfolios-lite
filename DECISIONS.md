@@ -103,3 +103,7 @@ With Next.js 16 Cache Components and Partial Prefetching, dashboard and private 
 ## 2026-12-22 - Cache public portfolio snapshots by username
 
 The public username page and Open Graph image read only the validated published snapshot through a cookie-less Supabase client. The service caches results with `use cache` and a per-username tag; publish, unpublish, live portfolio deletion, and username changes expire affected tags with `updateTag` and invalidate their paths. Unknown or malformed snapshots return not found, and unknown stored template IDs use the registry's Paper fallback.
+
+## 2026-12-22 - Landing page template previews
+
+The marketing home page reuses `TemplateCard` and the static `/preview/sample/{templateId}` routes for Paper and Console. This keeps the public examples on the same template components used by portfolio previews without adding client-side template rendering.

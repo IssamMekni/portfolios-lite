@@ -1,8 +1,31 @@
 import { expect, test } from "@playwright/test";
 
 test("shows the product landing page", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Portfolios" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Your portfolio, live in five minutes." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Create your portfolio" }).first(),
+  ).toHaveAttribute("href", "/signup");
+  await expect(page.getByRole("link", { name: "See an example" })).toHaveAttribute(
+    "href",
+    "#templates",
+  );
+  await expect(page.getByTitle("Paper portfolio preview")).toHaveAttribute(
+    "src",
+    "/preview/sample/paper",
+  );
+  await expect(page.getByTitle("Console portfolio preview")).toHaveAttribute(
+    "src",
+    "/preview/sample/console",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("renders auth options and protects private routes", async ({ page }) => {

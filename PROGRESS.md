@@ -19,5 +19,7 @@
 | 5.1 feature/publishing          | implementation complete; migration application and cloud RLS verification pending separate approval | feature/publishing | - |
 | 5.2 feature/publishing-ui       | done                                                                           | feature/publishing-ui       | - |
 | 5.3 feature/public-page         | implementation complete; production build and cloud/browser journeys need follow-up | feature/public-page     | - |
+| 6.1 chore/landing-page          | implementation complete; Lighthouse target verification pending               | chore/landing-page          | - |
+| 6.2 chore/account-settings      | not started                                                                     | chore/account-settings      | - |
 
-**Next:** verify the 5.3 production build and public-page browser journeys when the package-manager store is writable. Migration 0005 is applied to the non-production Lite project. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.
+**Next:** implement 6.2 account settings. Verify the Phase 6.1 Lighthouse target when a local production build and Lighthouse runner are available. Migration 0005 is applied to the non-production Lite project. Revisit deferred authenticated E2E and cloud RLS verification by 2027-01-18 and before any real production deployment.
