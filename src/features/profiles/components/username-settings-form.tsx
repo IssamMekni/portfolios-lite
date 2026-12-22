@@ -11,22 +11,23 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { usernameSchema } from "../profiles.schema";
-import type {
-  UsernameAvailabilityState,
-} from "../profiles.types";
+import type { UsernameAvailabilityState } from "../profiles.types";
 import type { MainProfile } from "../profiles.schema";
 
 type CheckUsernameAction = (
   state: UsernameAvailabilityState,
   value: unknown,
 ) => Promise<UsernameAvailabilityState>;
-type ChangeUsernameAction = (value: unknown) => Promise<{
-  ok: true;
-  data: { profile: MainProfile };
-} | {
-  ok: false;
-  error: { message: string; fieldErrors?: Record<string, string> };
-}>;
+type ChangeUsernameAction = (value: unknown) => Promise<
+  | {
+      ok: true;
+      data: { profile: MainProfile };
+    }
+  | {
+      ok: false;
+      error: { message: string; fieldErrors?: Record<string, string> };
+    }
+>;
 
 type UsernameSettingsFormProps = {
   checkUsernameAction: CheckUsernameAction;
@@ -50,7 +51,9 @@ export function UsernameSettingsForm({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const parsedUsername = usernameSchema.safeParse(username);
-  const normalizedUsername = parsedUsername.success ? parsedUsername.data : null;
+  const normalizedUsername = parsedUsername.success
+    ? parsedUsername.data
+    : null;
   const hasChanges = normalizedUsername !== currentUsername;
   const needsCheck = hasChanges && username.trim().length > 0;
   const availabilityResult =
@@ -104,7 +107,9 @@ export function UsernameSettingsForm({
     setSaveError(null);
     setSaveMessage(null);
     try {
-      const result = await changeUsernameAction({ username: normalizedUsername });
+      const result = await changeUsernameAction({
+        username: normalizedUsername,
+      });
       if (!result.ok) {
         setSaveError(
           result.error.fieldErrors?.username ?? result.error.message,
@@ -114,7 +119,9 @@ export function UsernameSettingsForm({
 
       setUsername(result.data.profile.username ?? normalizedUsername);
       setCurrentUsername(result.data.profile.username ?? normalizedUsername);
-      setSaveMessage("Username updated. Your old portfolio link has stopped working.");
+      setSaveMessage(
+        "Username updated. Your old portfolio link has stopped working.",
+      );
     } catch {
       setSaveError("Couldn't update your username. Try again.");
     } finally {
@@ -155,7 +162,7 @@ export function UsernameSettingsForm({
               autoCorrect="off"
               className="h-10 border-0 bg-transparent font-mono focus-visible:ring-0"
               id="settings-username"
-              maxLength={30}
+              maxLength={100}
               onChange={(event) => {
                 setRequestId((current) => current + 1);
                 setUsername(event.currentTarget.value);
@@ -167,7 +174,7 @@ export function UsernameSettingsForm({
             />
           </div>
           <p className="text-xs text-ink-subtle" id="settings-username-help">
-            Use 3–30 lowercase letters, numbers, or hyphens. Your old link will
+            Use 3–100 lowercase letters, numbers, or hyphens. Your old link will
             stop working after you save.
           </p>
           {availabilityMessage ? (

@@ -115,3 +115,7 @@ Account deletion recursively removes the user's files from the `avatars` and `pr
 ## 2026-12-22 - Account settings cloud verification
 
 Username change and deletion are covered by service/component tests, but the URL transition and cascade/storage cleanup require a dedicated non-production account. Do not run deletion against a real account; complete the cloud journey when the dedicated credentials are configured.
+
+## 2026-12-22 - Username length
+
+Usernames may contain up to 100 characters. The validation schema and profile database constraint enforce the same 3–100 character rule, and the database change is delivered as a new migration because merged migrations are immutable.

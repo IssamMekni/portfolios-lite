@@ -16,6 +16,14 @@ describe("usernameSchema", () => {
     expect(usernameSchema.safeParse("API").success).toBe(false);
     expect(usernameSchema.safeParse("dashboard").success).toBe(false);
   });
+
+  it("accepts usernames up to 100 characters and rejects longer values", () => {
+    const username = `a${"b".repeat(98)}c`;
+
+    expect(username).toHaveLength(100);
+    expect(usernameSchema.safeParse(username).success).toBe(true);
+    expect(usernameSchema.safeParse(`${username}d`).success).toBe(false);
+  });
 });
 
 describe("profile schemas", () => {

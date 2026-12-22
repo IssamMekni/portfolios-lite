@@ -66,7 +66,8 @@ export function OnboardingWizard({
           username: username.trim().toLowerCase(),
           status: "invalid",
           message:
-            parsedUsername.error.issues[0]?.message ?? "Enter a valid username.",
+            parsedUsername.error.issues[0]?.message ??
+            "Enter a valid username.",
         }
       : !availabilityResult
         ? { username: parsedUsername.data, status: "checking" }
@@ -81,9 +82,7 @@ export function OnboardingWizard({
             }
           : {
               username: availabilityResult.data.username,
-              status: availabilityResult.data.available
-                ? "available"
-                : "taken",
+              status: availabilityResult.data.available ? "available" : "taken",
               message: availabilityResult.data.available
                 ? "This link is available."
                 : "That username is already taken.",
@@ -126,7 +125,10 @@ export function OnboardingWizard({
       >
         <div className="flex items-center justify-between">
           <p className="text-sm font-medium text-ink-muted">Portfolios</p>
-          <ol aria-label="Onboarding progress" className="flex items-center gap-2">
+          <ol
+            aria-label="Onboarding progress"
+            className="flex items-center gap-2"
+          >
             {[1, 2].map((stepNumber) => (
               <li
                 aria-current={step === stepNumber ? "step" : undefined}
@@ -188,7 +190,7 @@ export function OnboardingWizard({
                 />
               </div>
               <p className="text-xs text-ink-subtle" id="username-rules">
-                3–30 lowercase letters, numbers, or hyphens. No spaces.
+                3–100 lowercase letters, numbers, or hyphens. No spaces.
               </p>
               {currentAvailability ? (
                 <p
@@ -220,7 +222,13 @@ export function OnboardingWizard({
           </form>
         ) : (
           <form action={completeAction} className="mt-7 space-y-5">
-            <input name="username" type="hidden" value={currentAvailability?.username ?? username.trim().toLowerCase()} />
+            <input
+              name="username"
+              type="hidden"
+              value={
+                currentAvailability?.username ?? username.trim().toLowerCase()
+              }
+            />
             <div className="space-y-2">
               <Label htmlFor="onboarding-name">Name</Label>
               <Input
@@ -269,7 +277,10 @@ export function OnboardingWizard({
               </p>
             </div>
             {completionError ? (
-              <p className="rounded-lg bg-danger/5 p-3 text-sm text-danger" role="alert">
+              <p
+                className="rounded-lg bg-danger/5 p-3 text-sm text-danger"
+                role="alert"
+              >
                 {completionError.message}
               </p>
             ) : null}
@@ -283,7 +294,11 @@ export function OnboardingWizard({
               >
                 Back
               </Button>
-              <Button className="min-h-11" disabled={isCompleting} type="submit">
+              <Button
+                className="min-h-11"
+                disabled={isCompleting}
+                type="submit"
+              >
                 {isCompleting ? "Saving profile…" : "Continue to dashboard"}
               </Button>
             </div>
