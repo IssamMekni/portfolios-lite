@@ -119,3 +119,7 @@ Username change and deletion are covered by service/component tests, but the URL
 ## 2026-12-22 - Username length
 
 Usernames may contain up to 100 characters. The validation schema and profile database constraint enforce the same 3–100 character rule, and the database change is delivered as a new migration because merged migrations are immutable.
+
+## 2026-12-22 - Duplicate email sign-up feedback
+
+When Supabase Auth returns an obfuscated existing-user response with an empty `identities` list, sign-up reports that the email is already in use. This is an intentional product choice to tell the user to log in instead of claiming a confirmation email was sent; Supabase's default behavior is designed to avoid revealing account existence.

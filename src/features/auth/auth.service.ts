@@ -4,11 +4,7 @@ import * as profilesService from "@/features/profiles/profiles.service";
 import * as authAdminRepository from "./admin.repository";
 import * as authRepository from "./auth.repository";
 import { sanitizeNextPath } from "./auth-redirect";
-import type {
-  OAuthProvider,
-  SignInInput,
-  SignUpInput,
-} from "./auth.schema";
+import type { OAuthProvider, SignInInput, SignUpInput } from "./auth.schema";
 import type { AuthUser } from "./auth.types";
 
 function authFailure(error: AuthError): ActionResult<never> {
@@ -24,7 +20,8 @@ function authFailure(error: AuthError): ActionResult<never> {
     case "user_already_exists":
       return failure(
         "CONFLICT",
-        "We couldn't create an account with those details. Please try again.",
+        "An account with this email already exists. Log in instead.",
+        { email: "This email is already in use." },
       );
     case "over_request_rate_limit":
     case "over_email_send_rate_limit":
@@ -75,7 +72,9 @@ export async function signIn(input: SignInInput) {
   return success({ user });
 }
 
-export async function getCurrentUser(): Promise<ActionResult<{ user: AuthUser }>> {
+export async function getCurrentUser(): Promise<
+  ActionResult<{ user: AuthUser }>
+> {
   const { user, error } = await authRepository.getCurrentUser();
 
   if (error) {
@@ -89,14 +88,22 @@ export async function getCurrentUser(): Promise<ActionResult<{ user: AuthUser }>
 }
 
 export async function signUp(input: SignUpInput, siteUrl: string) {
-  const { hasSession, error } = await authRepository.signUpWithPassword(
-    input.email,
-    input.password,
-    buildCallbackUrl(siteUrl, input.next),
-  );
+  const { hasSession, emailAlreadyInUse, error } =
+    await authRepository.signUpWithPassword(
+      input.email,
+      input.password,
+      buildCallbackUrl(siteUrl, input.next),
+    );
 
   if (error) {
     return authFailure(error);
+  }
+  if (emailAlreadyInUse) {
+    return failure(
+      "CONFLICT",
+      "An account with this email already exists. Log in instead.",
+      { email: "This email is already in use." },
+    );
   }
 
   return success({ emailConfirmationRequired: !hasSession });
@@ -157,10 +164,7 @@ export async function deleteAccount(userId: string, confirmation: string) {
   try {
     await authAdminRepository.deleteUserAndStorage(userId);
   } catch {
-    return failure(
-      "UNKNOWN",
-      "We couldn't delete your account. Try again.",
-    );
+    return failure("UNKNOWN", "We couldn't delete your account. Try again.");
   }
 
   await authRepository.signOut();

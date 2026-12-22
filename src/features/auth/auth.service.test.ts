@@ -7,6 +7,7 @@ import { generalInfoDraftSchema } from "@/features/profiles/profiles.schema";
 
 vi.mock("./auth.repository", () => ({
   signOut: vi.fn(),
+  signUpWithPassword: vi.fn(),
 }));
 
 vi.mock("./admin.repository", () => ({
@@ -51,5 +52,51 @@ describe("auth service account deletion", () => {
       "user-a",
     );
     expect(authRepository.signOut).toHaveBeenCalledOnce();
+  });
+});
+
+describe("auth service sign up", () => {
+  it("reports when Supabase returns the obfuscated existing-user response", async () => {
+    vi.mocked(authRepository.signUpWithPassword).mockResolvedValue({
+      hasSession: false,
+      emailAlreadyInUse: true,
+      error: null,
+    });
+
+    const result = await authService.signUp(
+      {
+        email: "used@example.com",
+        password: "password123",
+        next: "/dashboard",
+      },
+      "https://portfolios.example",
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "CONFLICT",
+        message: "An account with this email already exists. Log in instead.",
+        fieldErrors: { email: "This email is already in use." },
+      },
+    });
+  });
+
+  it("keeps the email confirmation message for a new account", async () => {
+    vi.mocked(authRepository.signUpWithPassword).mockResolvedValue({
+      hasSession: false,
+      emailAlreadyInUse: false,
+      error: null,
+    });
+
+    const result = await authService.signUp(
+      { email: "new@example.com", password: "password123", next: "/dashboard" },
+      "https://portfolios.example",
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      data: { emailConfirmationRequired: true },
+    });
   });
 });

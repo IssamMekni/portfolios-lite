@@ -49,14 +49,12 @@ export async function signUpWithPassword(
 
   return {
     hasSession: data.session !== null,
+    emailAlreadyInUse: Boolean(data.user && data.user.identities?.length === 0),
     error,
   };
 }
 
-export async function startOAuthSignIn(
-  provider: Provider,
-  redirectTo: string,
-) {
+export async function startOAuthSignIn(provider: Provider, redirectTo: string) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,
