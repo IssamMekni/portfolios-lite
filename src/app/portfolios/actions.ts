@@ -42,6 +42,23 @@ function validationFailure(
   );
 }
 
+function nestedValidationFailure(
+  issues: Array<{ path: PropertyKey[]; message: string }>,
+  parentKey: string,
+): ActionResult<never> {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of issues) {
+    const path = issue.path[0] === parentKey ? issue.path.slice(1) : issue.path;
+    const field = String(path[0] ?? "general");
+    fieldErrors[field] ??= issue.message;
+  }
+  return failure(
+    "VALIDATION",
+    "Check the highlighted fields and try again.",
+    fieldErrors,
+  );
+}
+
 export async function createDraftAction(value: unknown): Promise<DraftResult> {
   const currentUser = await authService.getCurrentUser();
   if (!currentUser.ok) {
@@ -73,7 +90,7 @@ export async function saveDraftGeneralAction(
 
   const parsed = saveDraftGeneralSchema.safeParse(value);
   if (!parsed.success) {
-    return validationFailure(parsed.error.flatten().fieldErrors);
+    return nestedValidationFailure(parsed.error.issues, "general");
   }
 
   const result = await draftsService.saveDraftGeneral(
@@ -219,7 +236,7 @@ export async function createAndAttachDraftProjectAction(
 
   const parsed = createAndAttachDraftProjectSchema.safeParse(value);
   if (!parsed.success) {
-    return validationFailure(parsed.error.flatten().fieldErrors);
+    return nestedValidationFailure(parsed.error.issues, "project");
   }
 
   const result = await draftsService.createAndAttachProject(
@@ -244,7 +261,7 @@ export async function saveAttachedDraftProjectAction(
 
   const parsed = saveDraftProjectSchema.safeParse(value);
   if (!parsed.success) {
-    return validationFailure(parsed.error.flatten().fieldErrors);
+    return nestedValidationFailure(parsed.error.issues, "project");
   }
 
   const result = await draftsService.saveAttachedProject(

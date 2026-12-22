@@ -37,6 +37,13 @@ describe("draft schemas", () => {
     });
     expect(valid.success).toBe(true);
 
+    const offsetTimestamp = saveDraftGeneralSchema.safeParse({
+      id: "22222222-2222-4222-8222-222222222222",
+      expectedUpdatedAt: "2026-12-18T00:00:00.000+00:00",
+      general: { name: "Ada", headline: "Engineer" },
+    });
+    expect(offsetTimestamp.success).toBe(true);
+
     const staleShape = saveDraftGeneralSchema.safeParse({
       id: "22222222-2222-4222-8222-222222222222",
       expectedUpdatedAt: "not-a-timestamp",

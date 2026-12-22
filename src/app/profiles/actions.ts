@@ -28,6 +28,18 @@ function firstFieldErrors(
   );
 }
 
+function generalInfoFieldErrors(
+  issues: Array<{ path: PropertyKey[]; message: string }>,
+): Record<string, string> {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of issues) {
+    const path = issue.path[0] === "general" ? issue.path.slice(1) : issue.path;
+    const field = String(path[0] ?? "general");
+    fieldErrors[field] ??= issue.message;
+  }
+  return fieldErrors;
+}
+
 export async function checkUsernameAvailabilityAction(
   _previousState: UsernameAvailabilityState,
   value: unknown,
@@ -139,7 +151,7 @@ export async function saveGeneralInfoAction(
       result: failure(
         "VALIDATION",
         "Check the highlighted fields and try again.",
-        firstFieldErrors(parsed.error.flatten().fieldErrors),
+        generalInfoFieldErrors(parsed.error.issues),
       ),
     };
   }

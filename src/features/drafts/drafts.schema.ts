@@ -17,6 +17,7 @@ export const draftNameSchema = z
 export const templateIdSchema = z.enum(["paper", "console"]);
 
 export const draftIdSchema = z.string().uuid();
+const expectedUpdatedAtSchema = z.iso.datetime({ offset: true });
 
 export const createDraftSchema = z.object({
   name: draftNameSchema,
@@ -37,20 +38,20 @@ export const deleteDraftSchema = z.object({ id: draftIdSchema });
 
 export const saveDraftGeneralSchema = z.object({
   id: draftIdSchema,
-  expectedUpdatedAt: z.iso.datetime(),
+  expectedUpdatedAt: expectedUpdatedAtSchema,
   general: generalInfoDraftSchema,
 });
 
 export const saveDraftTemplateSchema = z.object({
   id: draftIdSchema,
-  expectedUpdatedAt: z.iso.datetime(),
+  expectedUpdatedAt: expectedUpdatedAtSchema,
   templateId: templateIdSchema,
   templateOptions: z.record(z.string(), z.string()),
 });
 
 export const copyDraftGeneralSchema = z.object({
   id: draftIdSchema,
-  expectedUpdatedAt: z.iso.datetime(),
+  expectedUpdatedAt: expectedUpdatedAtSchema,
 });
 
 export const draftProjectSchema = z.object({

@@ -50,7 +50,11 @@ describe("DraftEditor", () => {
     const saveAction = vi
       .fn()
       .mockResolvedValueOnce(success({ updatedAt: "2026-12-18T00:00:01.000Z" }))
-      .mockResolvedValueOnce(failure("UNKNOWN", "Temporary save failure"))
+      .mockResolvedValueOnce(
+        failure("VALIDATION", "Check the highlighted fields and try again.", {
+          name: "Name must be 60 characters or fewer.",
+        }),
+      )
       .mockResolvedValueOnce(
         success({ updatedAt: "2026-12-18T00:00:02.000Z" }),
       );
@@ -122,13 +126,22 @@ describe("DraftEditor", () => {
     });
 
     expect(saveAction).toHaveBeenCalledTimes(2);
-    expect(screen.getByText("Temporary save failure")).toBeTruthy();
+    expect(screen.getByText("Check the highlighted fields and try again.")).toBeTruthy();
+    expect(screen.getByText("Name must be 60 characters or fewer.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Name", { exact: true }), {
+      target: { value: "Ada" },
+    });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      vi.advanceTimersByTime(800);
       await Promise.resolve();
     });
 
     expect(saveAction).toHaveBeenCalledTimes(3);
+    expect(saveAction).toHaveBeenLastCalledWith({
+      id: draft.id,
+      expectedUpdatedAt: "2026-12-18T00:00:01.000Z",
+      general: { ...draft.general, name: "Ada" },
+    });
     expect(screen.getByText("Saved", { exact: true })).toBeTruthy();
   });
 });
