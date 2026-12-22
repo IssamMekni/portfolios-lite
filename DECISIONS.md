@@ -123,3 +123,7 @@ Usernames may contain up to 100 characters. The validation schema and profile da
 ## 2026-12-22 - Duplicate email sign-up feedback
 
 When Supabase Auth returns an obfuscated existing-user response with an empty `identities` list, sign-up reports that the email is already in use. This is an intentional product choice to tell the user to log in instead of claiming a confirmation email was sent; Supabase's default behavior is designed to avoid revealing account existence.
+
+## 2026-12-22 - Onboarding request-time profile read
+
+The onboarding route reads the current Supabase session to load the user's profile, so it calls `await io()` inside its existing Suspense child before the profile service. This keeps Supabase Auth's session expiry comparison out of the prerendered shell, matching the other authenticated dashboard routes.

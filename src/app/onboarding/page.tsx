@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   checkUsernameAvailabilityAction,
@@ -8,6 +9,7 @@ import { OnboardingWizard } from "@/features/profiles/components/onboarding-wiza
 import * as profilesService from "@/features/profiles/profiles.service";
 
 async function OnboardingContent() {
+  await io();
   const result = await profilesService.getCurrentProfile();
 
   if (!result.ok) {
