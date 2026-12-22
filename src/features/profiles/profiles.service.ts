@@ -57,6 +57,62 @@ export async function checkUsernameAvailability(value: unknown) {
   return success({ username: parsed.data, available });
 }
 
+export async function changeUsername(userId: string, value: unknown) {
+  const parsed = usernameSchema.safeParse(value);
+  if (!parsed.success) {
+    const message =
+      parsed.error.issues[0]?.message ?? "Enter a valid username.";
+    return failure("VALIDATION", message, { username: message });
+  }
+
+  const currentProfile = await profilesRepository.getProfileByUserId(userId);
+  if (!currentProfile) {
+    return failure("NOT_FOUND", "Your profile could not be found.");
+  }
+  if (currentProfile.username === parsed.data) {
+    return success({
+      profile: currentProfile,
+      oldUsername: currentProfile.username,
+      previousPublishedUsername: currentProfile.username,
+    });
+  }
+
+  const available = await profilesRepository.checkUsernameAvailability(
+    parsed.data,
+  );
+  if (!available) {
+    return failure("USERNAME_TAKEN", "That username is already taken.", {
+      username: "Choose another username.",
+    });
+  }
+
+  const { profile, error } = await profilesRepository.updateProfile(userId, {
+    username: parsed.data,
+  });
+  if (error?.code === "23505") {
+    return failure("USERNAME_TAKEN", "That username is already taken.", {
+      username: "Choose another username.",
+    });
+  }
+  if (error) {
+    throw error;
+  }
+  if (!profile) {
+    return failure("NOT_FOUND", "Your profile could not be found.");
+  }
+
+  const usernameSync = await publishingUsernameSync.syncUsername(
+    userId,
+    parsed.data,
+  );
+
+  return success({
+    profile,
+    oldUsername: currentProfile.username,
+    previousPublishedUsername: usernameSync.oldUsername,
+  });
+}
+
 export async function completeOnboarding(userId: string, value: unknown) {
   const parsed = onboardingProfileSchema.safeParse(value);
   if (!parsed.success) {

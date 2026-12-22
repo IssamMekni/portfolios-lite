@@ -23,6 +23,11 @@ export const signUpSchema = z.object({
 
 export const oauthProviderSchema = z.enum(["google", "github"]);
 
+export const deleteAccountSchema = z.object({
+  confirmation: z.string().trim().min(1, "Type your username to confirm."),
+});
+
 export type SignInInput = z.infer<typeof signInSchema>;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type OAuthProvider = z.infer<typeof oauthProviderSchema>;
+export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>;

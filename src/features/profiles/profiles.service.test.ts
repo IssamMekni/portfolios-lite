@@ -29,18 +29,19 @@ describe("profiles service", () => {
   it.each(["ab", "api"])(
     "rejects invalid or reserved usernames before checking availability: %s",
     async (username) => {
-      const result =
-        await profilesService.checkUsernameAvailability(username);
+      const result = await profilesService.checkUsernameAvailability(username);
 
       expect(result.ok).toBe(false);
-      expect(profilesRepository.checkUsernameAvailability).not.toHaveBeenCalled();
+      expect(
+        profilesRepository.checkUsernameAvailability,
+      ).not.toHaveBeenCalled();
     },
   );
 
   it("normalizes usernames before checking availability", async () => {
-    vi.mocked(
-      profilesRepository.checkUsernameAvailability,
-    ).mockResolvedValue(true);
+    vi.mocked(profilesRepository.checkUsernameAvailability).mockResolvedValue(
+      true,
+    );
 
     const result =
       await profilesService.checkUsernameAvailability(" My-Portfolio ");
@@ -49,15 +50,15 @@ describe("profiles service", () => {
       ok: true,
       data: { username: "my-portfolio", available: true },
     });
-    expect(
-      profilesRepository.checkUsernameAvailability,
-    ).toHaveBeenCalledWith("my-portfolio");
+    expect(profilesRepository.checkUsernameAvailability).toHaveBeenCalledWith(
+      "my-portfolio",
+    );
   });
 
   it("reports a username that is already claimed", async () => {
-    vi.mocked(
-      profilesRepository.checkUsernameAvailability,
-    ).mockResolvedValue(false);
+    vi.mocked(profilesRepository.checkUsernameAvailability).mockResolvedValue(
+      false,
+    );
 
     const result =
       await profilesService.checkUsernameAvailability("taken-name");
@@ -166,5 +167,62 @@ describe("profiles service", () => {
       "user-a",
       "my-portfolio",
     );
+  });
+
+  it("changes the username and synchronizes the published URL", async () => {
+    vi.mocked(profilesRepository.getProfileByUserId).mockResolvedValue({
+      id: "user-a",
+      username: "old-name",
+      general: generalInfoDraftSchema.parse({}),
+    });
+    vi.mocked(profilesRepository.checkUsernameAvailability).mockResolvedValue(
+      true,
+    );
+    vi.mocked(profilesRepository.updateProfile).mockResolvedValue({
+      profile: {
+        id: "user-a",
+        username: "new-name",
+        general: generalInfoDraftSchema.parse({}),
+      },
+      error: null,
+    });
+    vi.mocked(publishingUsernameSync.syncUsername).mockResolvedValue({
+      oldUsername: "old-name",
+    });
+
+    const result = await profilesService.changeUsername("user-a", "new-name");
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: {
+        oldUsername: "old-name",
+        previousPublishedUsername: "old-name",
+        profile: { username: "new-name" },
+      },
+    });
+    expect(publishingUsernameSync.syncUsername).toHaveBeenCalledWith(
+      "user-a",
+      "new-name",
+    );
+  });
+
+  it("does not change a username that is already taken", async () => {
+    vi.mocked(profilesRepository.getProfileByUserId).mockResolvedValue({
+      id: "user-a",
+      username: "old-name",
+      general: generalInfoDraftSchema.parse({}),
+    });
+    vi.mocked(profilesRepository.checkUsernameAvailability).mockResolvedValue(
+      false,
+    );
+
+    const result = await profilesService.changeUsername("user-a", "taken-name");
+
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "USERNAME_TAKEN" },
+    });
+    expect(profilesRepository.updateProfile).not.toHaveBeenCalled();
+    expect(publishingUsernameSync.syncUsername).not.toHaveBeenCalled();
   });
 });

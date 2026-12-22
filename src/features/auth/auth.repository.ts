@@ -74,6 +74,6 @@ export async function exchangeAuthCode(code: string) {
 
 export async function signOut() {
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut({ scope: "local" });
   return { error };
 }

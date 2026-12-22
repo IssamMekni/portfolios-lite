@@ -107,3 +107,11 @@ The public username page and Open Graph image read only the validated published 
 ## 2026-12-22 - Landing page template previews
 
 The marketing home page reuses `TemplateCard` and the static `/preview/sample/{templateId}` routes for Paper and Console. This keeps the public examples on the same template components used by portfolio previews without adding client-side template rendering.
+
+## 2026-12-22 - Account deletion cleanup order
+
+Account deletion recursively removes the user's files from the `avatars` and `project-images` buckets before deleting the Supabase Auth user, because Auth deletion is blocked while that user owns Storage objects. The service-role key is read only in the server-only auth admin repository. Account settings signs out the current device after deletion; regular sign out also uses local scope to match the settings copy.
+
+## 2026-12-22 - Account settings cloud verification
+
+Username change and deletion are covered by service/component tests, but the URL transition and cascade/storage cleanup require a dedicated non-production account. Do not run deletion against a real account; complete the cloud journey when the dedicated credentials are configured.

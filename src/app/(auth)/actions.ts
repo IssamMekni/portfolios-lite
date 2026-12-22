@@ -1,14 +1,17 @@
 "use server";
 
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { failure, success } from "@/lib/result";
 import * as authService from "@/features/auth/auth.service";
 import {
   oauthProviderSchema,
+  deleteAccountSchema,
   signInSchema,
   signUpSchema,
 } from "@/features/auth/auth.schema";
 import type { AuthFormState } from "@/features/auth/auth.types";
+import { publicPortfolioCacheTag } from "@/features/publishing/public-publishing.service";
 
 function firstFieldErrors(
   errors: Record<string, string[] | undefined>,
@@ -109,4 +112,35 @@ export async function signOutAction() {
   }
 
   redirect("/login");
+}
+
+export async function deleteAccountAction(value: unknown) {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = deleteAccountSchema.safeParse(value);
+  if (!parsed.success) {
+    return failure(
+      "VALIDATION",
+      "Type your current username to confirm.",
+      firstFieldErrors(parsed.error.flatten().fieldErrors),
+    );
+  }
+
+  const result = await authService.deleteAccount(
+    currentUser.data.user.id,
+    parsed.data.confirmation,
+  );
+  if (!result.ok) {
+    return result;
+  }
+
+  if (result.data.username) {
+    updateTag(publicPortfolioCacheTag(result.data.username));
+    revalidatePath(`/${result.data.username}`);
+  }
+  revalidatePath("/dashboard", "layout");
+  redirect("/login?account=deleted");
 }

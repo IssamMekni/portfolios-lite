@@ -1,5 +1,7 @@
 import type { AuthError } from "@supabase/supabase-js";
 import { failure, success, type ActionResult } from "@/lib/result";
+import * as profilesService from "@/features/profiles/profiles.service";
+import * as authAdminRepository from "./admin.repository";
 import * as authRepository from "./auth.repository";
 import { sanitizeNextPath } from "./auth-redirect";
 import type {
@@ -138,6 +140,31 @@ export async function endSession() {
   }
 
   return success(undefined);
+}
+
+export async function deleteAccount(userId: string, confirmation: string) {
+  const profile = await profilesService.getProfile(userId);
+  if (!profile.ok) {
+    return profile;
+  }
+
+  if (!profile.data.username || confirmation !== profile.data.username) {
+    return failure("VALIDATION", "Type your current username to confirm.", {
+      confirmation: "Enter your current username exactly as shown.",
+    });
+  }
+
+  try {
+    await authAdminRepository.deleteUserAndStorage(userId);
+  } catch {
+    return failure(
+      "UNKNOWN",
+      "We couldn't delete your account. Try again.",
+    );
+  }
+
+  await authRepository.signOut();
+  return success({ username: profile.data.username });
 }
 
 export { sanitizeNextPath };

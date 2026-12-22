@@ -79,6 +79,41 @@ export async function checkUsernameAvailabilityAction(
   };
 }
 
+export async function changeUsernameAction(value: unknown) {
+  const currentUser = await authService.getCurrentUser();
+  if (!currentUser.ok) {
+    return currentUser;
+  }
+
+  const parsed = z.object({ username: usernameSchema }).safeParse(value);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Enter a valid username.";
+    return failure("VALIDATION", message, { username: message });
+  }
+
+  const result = await profilesService.changeUsername(
+    currentUser.data.user.id,
+    parsed.data.username,
+  );
+  if (!result.ok) {
+    return result;
+  }
+
+  const usernames = new Set(
+    [
+      result.data.oldUsername,
+      result.data.previousPublishedUsername,
+      parsed.data.username,
+    ].filter((username): username is string => Boolean(username)),
+  );
+  for (const username of usernames) {
+    updateTag(publicPortfolioCacheTag(username));
+    revalidatePath(`/${username}`);
+  }
+  revalidatePath("/dashboard/settings");
+  return result;
+}
+
 export async function completeOnboardingAction(
   _previousState: OnboardingActionState,
   formData: FormData,
