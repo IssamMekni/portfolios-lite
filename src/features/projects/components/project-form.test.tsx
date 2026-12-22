@@ -6,7 +6,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { success } from "@/lib/result";
+import { failure, success } from "@/lib/result";
 import type { Project } from "../projects.schema";
 import type { SaveProjectResult } from "../projects.types";
 import { ProjectForm } from "./project-form";
@@ -29,6 +29,27 @@ afterEach(() => {
 });
 
 describe("ProjectForm", () => {
+  it("keeps the field area scrollable and the action row visible", () => {
+    const { container } = render(
+      <ProjectForm
+        initialProject={null}
+        onCancel={vi.fn()}
+        onSaved={vi.fn()}
+        saveAction={vi.fn(async () => failure("UNKNOWN", "Not used"))}
+        userId="11111111-1111-4111-8111-111111111111"
+      />,
+    );
+
+    const form = container.querySelector("form");
+    const fields = form?.querySelector("fieldset > div");
+    const actions = form?.lastElementChild;
+
+    expect(form?.classList.contains("min-h-0")).toBe(true);
+    expect(fields?.classList.contains("min-h-0")).toBe(true);
+    expect(fields?.classList.contains("overflow-y-auto")).toBe(true);
+    expect(actions?.classList.contains("shrink-0")).toBe(true);
+  });
+
   it("validates URLs before calling the save action", () => {
     const saveAction = vi.fn<(_: unknown) => Promise<SaveProjectResult>>();
     const onCancel = vi.fn();
