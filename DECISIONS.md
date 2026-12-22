@@ -99,3 +99,7 @@ Publishing, unpublishing, and deleting the live portfolio invalidate the affecte
 ## 2026-12-22 - Dashboard request-time rendering
 
 With Next.js 16 Cache Components and Partial Prefetching, dashboard and private preview data reads run after `await io()` inside Suspense boundaries. This keeps request-dependent auth/database work out of the prerendered shell and avoids unstable current-time reads during prefetch.
+
+## 2026-12-22 - Cache public portfolio snapshots by username
+
+The public username page and Open Graph image read only the validated published snapshot through a cookie-less Supabase client. The service caches results with `use cache` and a per-username tag; publish, unpublish, live portfolio deletion, and username changes expire affected tags with `updateTag` and invalidate their paths. Unknown or malformed snapshots return not found, and unknown stored template IDs use the registry's Paper fallback.

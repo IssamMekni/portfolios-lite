@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { templateIdSchema } from "@/features/drafts/drafts.schema";
 
 const httpUrlSchema = z.string().trim().refine(
   (value) => {
@@ -76,7 +75,7 @@ export const publishedPortfolioRowSchema = z.object({
   user_id: z.string().uuid(),
   username: z.string(),
   draft_id: z.string().uuid().nullable(),
-  template_id: templateIdSchema,
+  template_id: z.string().min(1),
   payload: publishedPayloadSchema,
   content_hash: z.string().regex(/^[0-9a-f]{64}$/),
   published_at: z.iso.datetime({ offset: true }),
@@ -87,7 +86,7 @@ export type PublishedPortfolio = {
   userId: string;
   username: string;
   draftId: string | null;
-  templateId: z.infer<typeof templateIdSchema>;
+  templateId: string;
   payload: PublishedPayload;
   contentHash: string;
   publishedAt: string;

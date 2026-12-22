@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { failure, success } from "@/lib/result";
@@ -16,6 +16,7 @@ import type {
   OnboardingActionState,
   UsernameAvailabilityState,
 } from "@/features/profiles/profiles.types";
+import { publicPortfolioCacheTag } from "@/features/publishing/public-publishing.service";
 
 function firstFieldErrors(
   errors: Record<string, string[] | undefined>,
@@ -97,9 +98,11 @@ export async function completeOnboardingAction(
   }
 
   if (result.data.oldUsername) {
+    updateTag(publicPortfolioCacheTag(result.data.oldUsername));
     revalidatePath(`/${result.data.oldUsername}`);
   }
   if (result.data.profile.username) {
+    updateTag(publicPortfolioCacheTag(result.data.profile.username));
     revalidatePath(`/${result.data.profile.username}`);
   }
   revalidatePath("/onboarding");

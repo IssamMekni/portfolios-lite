@@ -3,24 +3,8 @@ import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import {
-  publishedPortfolioRowSchema,
-  type PublishedPortfolio,
-} from "./publishing.schema";
-
-function mapPublishedPortfolio(row: unknown): PublishedPortfolio {
-  const parsed = publishedPortfolioRowSchema.parse(row);
-
-  return {
-    userId: parsed.user_id,
-    username: parsed.username,
-    draftId: parsed.draft_id,
-    templateId: parsed.template_id,
-    payload: parsed.payload,
-    contentHash: parsed.content_hash,
-    publishedAt: parsed.published_at,
-  };
-}
+import type { PublishedPortfolio } from "./publishing.schema";
+import { mapPublishedPortfolio } from "./publishing.mapper";
 
 export async function getProfileUsername(
   userId: string,
